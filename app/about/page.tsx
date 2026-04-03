@@ -1,0 +1,178 @@
+import { Award, Users, Truck, Shield } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+
+export default function AboutPage() {
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-16">
+        {/* Hero Section */}
+        <div className="text-center mb-16">
+          <h1 className="text-4xl font-bold tracking-tight mb-6">
+            Sobre <span className="font-serif italic text-accent">Cap's Bro</span>
+          </h1>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Desde 2020, hemos sido la marca líder en gorras premium en Colombia. Combinamos diseño urbano, calidad
+            superior y estilo único para crear piezas que definen tu personalidad.
+          </p>
+        </div>
+
+        {/* Story Section */}
+        <div className="grid lg:grid-cols-2 gap-12 items-center mb-20">
+          <div>
+            <h2 className="text-3xl font-bold mb-6">Nuestra historia</h2>
+            <div className="space-y-4 text-muted-foreground">
+              <p>
+                Cap's Bro nació de la pasión por el streetwear y la necesidad de encontrar gorras que realmente
+                representaran el estilo urbano colombiano. Dos hermanos, amantes de la moda y el diseño, decidieron
+                crear algo diferente.
+              </p>
+              <p>
+                Comenzamos en un pequeño taller en Bogotá, diseñando y produciendo gorras artesanalmente. Cada pieza era
+                única, cada detalle cuidadosamente pensado. La respuesta fue inmediata: la gente quería calidad,
+                originalidad y estilo.
+              </p>
+              <p>
+                Hoy, Cap's Bro es reconocida por su compromiso con la excelencia, la innovación en diseño y la
+                satisfacción del cliente. Seguimos siendo una empresa familiar, pero con alcance nacional.
+              </p>
+            </div>
+          </div>
+          <div className="relative">
+            <img
+              src="/modern-cap-store-interior-with-urban-design.jpg"
+              alt="Interior de tienda Cap's Bro"
+              className="rounded-lg shadow-lg w-full"
+            />
+          </div>
+        </div>
+
+        {/* Values Section */}
+        <div className="mb-20">
+          <h2 className="text-3xl font-bold text-center mb-12">Nuestros valores</h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <Award className="h-12 w-12 text-accent mx-auto" />
+                <h3 className="text-xl font-semibold">Calidad Premium</h3>
+                <p className="text-muted-foreground">
+                  Utilizamos solo los mejores materiales y técnicas de confección para garantizar durabilidad y
+                  comodidad.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <Users className="h-12 w-12 text-accent mx-auto" />
+                <h3 className="text-xl font-semibold">Diseño Único</h3>
+                <p className="text-muted-foreground">
+                  Cada diseño es original, creado por nuestro equipo de artistas inspirados en la cultura urbana
+                  colombiana.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <Truck className="h-12 w-12 text-accent mx-auto" />
+                <h3 className="text-xl font-semibold">Envío Rápido</h3>
+                <p className="text-muted-foreground">
+                  Procesamos y enviamos tu pedido en menos de 24 horas, para que recibas tu gorra lo antes posible.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <Shield className="h-12 w-12 text-accent mx-auto" />
+                <h3 className="text-xl font-semibold">Garantía Total</h3>
+                <p className="text-muted-foreground">
+                  Ofrecemos garantía completa en todos nuestros productos y un servicio al cliente excepcional.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Team Section */}
+        <div className="mb-20">
+          <h2 className="text-3xl font-bold text-center mb-12">Nuestro equipo</h2>
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <img
+                  src="/professional-young-man.png"
+                  alt="Carlos Rodríguez"
+                  className="w-32 h-32 rounded-full mx-auto object-cover"
+                />
+                <div>
+                  <h3 className="text-xl font-semibold">Carlos Rodríguez</h3>
+                  <p className="text-accent">Co-fundador & CEO</p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Visionario del diseño urbano y estrategia de marca. Apasionado por crear productos que inspiren.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <img
+                  src="/professional-young-man-portrait-designer.jpg"
+                  alt="Miguel Rodríguez"
+                  className="w-32 h-32 rounded-full mx-auto object-cover"
+                />
+                <div>
+                  <h3 className="text-xl font-semibold">Miguel Rodríguez</h3>
+                  <p className="text-accent">Co-fundador & Director Creativo</p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Artista y diseñador gráfico. Responsable de todos los diseños únicos de Cap's Bro.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="pt-6 text-center space-y-4">
+                <img
+                  src="/professional-woman-portrait-manager.jpg"
+                  alt="Ana García"
+                  className="w-32 h-32 rounded-full mx-auto object-cover"
+                />
+                <div>
+                  <h3 className="text-xl font-semibold">Ana García</h3>
+                  <p className="text-accent">Gerente de Operaciones</p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Experta en logística y atención al cliente. Garantiza que cada pedido sea perfecto.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Stats Section */}
+        <div className="bg-muted/30 rounded-lg p-12">
+          <div className="grid md:grid-cols-4 gap-8 text-center">
+            <div>
+              <div className="text-4xl font-bold text-accent mb-2">50K+</div>
+              <div className="text-muted-foreground">Clientes satisfechos</div>
+            </div>
+            <div>
+              <div className="text-4xl font-bold text-accent mb-2">200+</div>
+              <div className="text-muted-foreground">Diseños únicos</div>
+            </div>
+            <div>
+              <div className="text-4xl font-bold text-accent mb-2">4.9</div>
+              <div className="text-muted-foreground">Calificación promedio</div>
+            </div>
+            <div>
+              <div className="text-4xl font-bold text-accent mb-2">24h</div>
+              <div className="text-muted-foreground">Tiempo de envío</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

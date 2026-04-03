@@ -1,0 +1,365 @@
+"use client"
+
+import type React from "react"
+
+import { createContext, useContext, useReducer, type ReactNode } from "react"
+
+interface Product {
+  id: string
+  name: string
+  price: number
+  originalPrice?: number
+  rating: number
+  reviews: number
+  image: string
+  images: string[]
+  colors: string[]
+  sizes: string[]
+  description: string
+  category: string
+  features: string[]
+}
+
+interface CartItem extends Product {
+  quantity: number
+  selectedColor: string
+  selectedSize: string
+}
+
+interface Toast {
+  id: string
+  type: "success" | "error" | "info" | "warning"
+  title: string
+  message?: string
+  duration?: number
+}
+
+interface AppState {
+  cart: CartItem[]
+  wishlist: Product[]
+  comparison: Product[]
+  toasts: Toast[]
+  isCartOpen: boolean
+  isMobileMenuOpen: boolean
+}
+
+type AppAction =
+  | { type: "ADD_TO_CART"; payload: CartItem }
+  | { type: "REMOVE_FROM_CART"; payload: string }
+  | { type: "UPDATE_CART_QUANTITY"; payload: { id: string; quantity: number } }
+  | { type: "CLEAR_CART" }
+  | { type: "TOGGLE_WISHLIST"; payload: Product }
+  | { type: "ADD_TO_COMPARISON"; payload: Product }
+  | { type: "REMOVE_FROM_COMPARISON"; payload: string }
+  | { type: "CLEAR_COMPARISON" }
+  | { type: "ADD_TOAST"; payload: Toast }
+  | { type: "REMOVE_TOAST"; payload: string }
+  | { type: "TOGGLE_CART" }
+  | { type: "TOGGLE_MOBILE_MENU" }
+
+const initialState: AppState = {
+  cart: [],
+  wishlist: [],
+  comparison: [],
+  toasts: [],
+  isCartOpen: false,
+  isMobileMenuOpen: false,
+}
+
+function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case "ADD_TO_CART":
+      const existingItem = state.cart.find(
+        (item) =>
+          item.id === action.payload.id &&
+          item.selectedColor === action.payload.selectedColor &&
+          item.selectedSize === action.payload.selectedSize,
+      )
+
+      if (existingItem) {
+        return {
+          ...state,
+          cart: state.cart.map((item) =>
+            item.id === action.payload.id &&
+            item.selectedColor === action.payload.selectedColor &&
+            item.selectedSize === action.payload.selectedSize
+              ? { ...item, quantity: item.quantity + action.payload.quantity }
+              : item,
+          ),
+        }
+      }
+
+      return {
+        ...state,
+        cart: [...state.cart, action.payload],
+      }
+
+    case "REMOVE_FROM_CART":
+      return {
+        ...state,
+        cart: state.cart.filter(
+          (item) =>
+            !(
+              item.id === action.payload.split("-")[0] &&
+              item.selectedColor === action.payload.split("-")[1] &&
+              item.selectedSize === action.payload.split("-")[2]
+            ),
+        ),
+      }
+
+    case "UPDATE_CART_QUANTITY":
+      return {
+        ...state,
+        cart: state.cart.map((item) =>
+          item.id === action.payload.id ? { ...item, quantity: action.payload.quantity } : item,
+        ),
+      }
+
+    case "CLEAR_CART":
+      return {
+        ...state,
+        cart: [],
+      }
+
+    case "TOGGLE_WISHLIST":
+      const isInWishlist = state.wishlist.some((item) => item.id === action.payload.id)
+      return {
+        ...state,
+        wishlist: isInWishlist
+          ? state.wishlist.filter((item) => item.id !== action.payload.id)
+          : [...state.wishlist, action.payload],
+      }
+
+    case "ADD_TO_COMPARISON":
+      if (state.comparison.length >= 4) {
+        return state // Max 4 products for comparison
+      }
+
+      const isInComparison = state.comparison.some((item) => item.id === action.payload.id)
+      if (isInComparison) {
+        return state
+      }
+
+      return {
+        ...state,
+        comparison: [...state.comparison, action.payload],
+      }
+
+    case "REMOVE_FROM_COMPARISON":
+      return {
+        ...state,
+        comparison: state.comparison.filter((item) => item.id !== action.payload),
+      }
+
+    case "CLEAR_COMPARISON":
+      return {
+        ...state,
+        comparison: [],
+      }
+
+    case "ADD_TOAST":
+      return {
+        ...state,
+        toasts: [...state.toasts, action.payload],
+      }
+
+    case "REMOVE_TOAST":
+      return {
+        ...state,
+        toasts: state.toasts.filter((toast) => toast.id !== action.payload),
+      }
+
+    case "TOGGLE_CART":
+      return {
+        ...state,
+        isCartOpen: !state.isCartOpen,
+      }
+
+    case "TOGGLE_MOBILE_MENU":
+      return {
+        ...state,
+        isMobileMenuOpen: !state.isMobileMenuOpen,
+      }
+
+    default:
+      return state
+  }
+}
+
+const AppContext = createContext<{
+  state: AppState
+  dispatch: React.Dispatch<AppAction>
+} | null>(null)
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(appReducer, initialState)
+
+  return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>
+}
+
+export function useApp() {
+  const context = useContext(AppContext)
+  if (!context) {
+    throw new Error("useApp must be used within an AppProvider")
+  }
+  return context
+}
+
+// Helper hooks
+export function useCart() {
+  const { state, dispatch } = useApp()
+
+  const addToCart = (product: Product, selectedColor: string, selectedSize: string, quantity = 1) => {
+    const cartItem: CartItem = {
+      ...product,
+      quantity,
+      selectedColor,
+      selectedSize,
+    }
+    dispatch({ type: "ADD_TO_CART", payload: cartItem })
+
+    // Add success toast
+    dispatch({
+      type: "ADD_TOAST",
+      payload: {
+        id: Date.now().toString(),
+        type: "success",
+        title: "Producto agregado",
+        message: `${product.name} se agregó al carrito`,
+        duration: 3000,
+      },
+    })
+  }
+
+  const removeFromCart = (id: string, color: string, size: string) => {
+    dispatch({ type: "REMOVE_FROM_CART", payload: `${id}-${color}-${size}` })
+  }
+
+  const updateQuantity = (id: string, quantity: number) => {
+    dispatch({ type: "UPDATE_CART_QUANTITY", payload: { id, quantity } })
+  }
+
+  const clearCart = () => {
+    dispatch({ type: "CLEAR_CART" })
+  }
+
+  const toggleCart = () => {
+    dispatch({ type: "TOGGLE_CART" })
+  }
+
+  const cartTotal = state.cart.reduce((total, item) => total + item.price * item.quantity, 0)
+  const cartItemsCount = state.cart.reduce((count, item) => count + item.quantity, 0)
+
+  return {
+    cart: state.cart,
+    cartTotal,
+    cartItemsCount,
+    isCartOpen: state.isCartOpen,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    toggleCart,
+  }
+}
+
+export function useWishlist() {
+  const { state, dispatch } = useApp()
+
+  const toggleWishlist = (product: Product) => {
+    dispatch({ type: "TOGGLE_WISHLIST", payload: product })
+
+    const isInWishlist = state.wishlist.some((item) => item.id === product.id)
+    dispatch({
+      type: "ADD_TOAST",
+      payload: {
+        id: Date.now().toString(),
+        type: isInWishlist ? "info" : "success",
+        title: isInWishlist ? "Eliminado de favoritos" : "Agregado a favoritos",
+        message: `${product.name} ${isInWishlist ? "se eliminó de" : "se agregó a"} tus favoritos`,
+        duration: 3000,
+      },
+    })
+  }
+
+  const isInWishlist = (productId: string) => {
+    return state.wishlist.some((item) => item.id === productId)
+  }
+
+  return {
+    wishlist: state.wishlist,
+    toggleWishlist,
+    isInWishlist,
+  }
+}
+
+export function useComparison() {
+  const { state, dispatch } = useApp()
+
+  const addToComparison = (product: Product) => {
+    if (state.comparison.length >= 4) {
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: Date.now().toString(),
+          type: "warning",
+          title: "Límite alcanzado",
+          message: "Solo puedes comparar hasta 4 productos",
+          duration: 3000,
+        },
+      })
+      return
+    }
+
+    dispatch({ type: "ADD_TO_COMPARISON", payload: product })
+    dispatch({
+      type: "ADD_TOAST",
+      payload: {
+        id: Date.now().toString(),
+        type: "success",
+        title: "Agregado a comparación",
+        message: `${product.name} se agregó para comparar`,
+        duration: 3000,
+      },
+    })
+  }
+
+  const removeFromComparison = (productId: string) => {
+    dispatch({ type: "REMOVE_FROM_COMPARISON", payload: productId })
+  }
+
+  const clearComparison = () => {
+    dispatch({ type: "CLEAR_COMPARISON" })
+  }
+
+  return {
+    comparison: state.comparison,
+    addToComparison,
+    removeFromComparison,
+    clearComparison,
+  }
+}
+
+export function useToasts() {
+  const { state, dispatch } = useApp()
+
+  const addToast = (toast: Omit<Toast, "id">) => {
+    dispatch({
+      type: "ADD_TOAST",
+      payload: {
+        ...toast,
+        id: Date.now().toString(),
+      },
+    })
+  }
+
+  const removeToast = (id: string) => {
+    dispatch({ type: "REMOVE_TOAST", payload: id })
+  }
+
+  return {
+    toasts: state.toasts,
+    addToast,
+    removeToast,
+  }
+}
