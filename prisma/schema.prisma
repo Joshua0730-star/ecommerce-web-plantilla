@@ -1,0 +1,187 @@
+// Prisma schema for CAP-BROS
+// Default currency COP; Postgres + Prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique @db.Citext
+  passwordHash  String
+  lastLoginAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+  addresses     Address[]
+  orders        Order[]
+  auditLogs     AuditLog[]
+}
+
+model RefreshToken {
+  id          String    @id @default(uuid())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  fingerprint String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+}
+
+model Product {
+  id          String          @id @default(uuid())
+  sku         String          @unique
+  name        String
+  slug        String          @unique
+  description String?
+  price       Decimal         @db.Numeric(12, 2)
+  currency    String          @default("COP") @db.Char(3)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  images      ProductImage[]
+  inventory   Inventory?
+  orderItems  OrderItem[]
+
+  @@index([isActive, createdAt])
+  @@index([price])
+}
+
+model ProductImage {
+  id         String   @id @default(uuid())
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  String
+  url        String
+  alt        String?
+  sortOrder  Int      @default(0)
+
+  @@index([productId, sortOrder])
+}
+
+model Inventory {
+  id         String   @id @default(uuid())
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId  String   @unique
+  quantity   Int
+  reserved   Int      @default(0)
+  location   String?
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId      String?
+  label       String?  // Ej: "Casa", "Oficina"
+  contactName String?
+  phone       String?
+  line1       String
+  line2       String?
+  city        String
+  state       String?
+  postalCode  String?
+  countryCode String   @db.Char(2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  shippingFor Order[]  @relation("ShippingAddress")
+  billingFor  Order[]  @relation("BillingAddress")
+}
+
+model Order {
+  id               String       @id @default(uuid())
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String
+  status           OrderStatus  @default(PENDING)
+  total            Decimal      @db.Numeric(12, 2)
+  currency         String       @default("COP") @db.Char(3)
+  placedAt         DateTime     @default(now())
+  paidAt           DateTime?
+  cancelledAt      DateTime?
+  shippingAddress  Address      @relation("ShippingAddress", fields: [shippingAddressId], references: [id], onDelete: Restrict)
+  shippingAddressId String
+  billingAddress   Address?     @relation("BillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
+  billingAddressId String?
+  items            OrderItem[]
+  payment          Payment?
+
+  @@index([userId, placedAt])
+  @@index([status, placedAt])
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productId  String
+  quantity   Int
+  unitPrice  Decimal  @db.Numeric(12, 2)
+  currency   String   @default("COP") @db.Char(3)
+  subtotal   Decimal  @db.Numeric(12, 2)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id         String         @id @default(uuid())
+  order      Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String         @unique
+  provider   PaymentProvider
+  amount     Decimal        @db.Numeric(12, 2)
+  currency   String         @default("COP") @db.Char(3)
+  status     PaymentStatus  @default(PENDING)
+  externalId String?        @unique
+  createdAt  DateTime       @default(now())
+
+  @@index([orderId, status])
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId    String?
+  action    AuditAction
+  ip        String?
+  userAgent String?
+  createdAt DateTime    @default(now())
+
+  @@index([action, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  MANUAL
+}
+
+enum AuditAction {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  ORDER_CREATED
+  ORDER_CANCELLED
+}
