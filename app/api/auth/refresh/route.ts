@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server"
+import { prisma } from "@/lib/prisma"
+import {
+  authCookies,
+  findValidRefreshToken,
+  rotateRefreshToken,
+  signAccessToken,
+  setAuthCookies,
+  clearAuthCookies,
+} from "@/lib/auth"
+import { rateLimit } from "@/lib/rate-limit"
+
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.ip ?? "unknown"
+  const limit = await rateLimit(`refresh:${ip}`)
+  if (!limit.allowed) {
+    return NextResponse.json({ error: "Demasiadas solicitudes de sesión" }, { status: 429 })
+  }
+
+  const refreshToken = req.cookies.get(authCookies.refresh)?.value
+  if (!refreshToken) {
+    return NextResponse.json({ error: "No hay sesión" }, { status: 401 })
+  }
+
+  const record = await findValidRefreshToken(refreshToken)
+  if (!record) {
+    await clearAuthCookies()
+    return NextResponse.json({ error: "Refresh inválido" }, { status: 401 })
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: record.userId },
+    select: { id: true, email: true, name: true },
+  })
+
+  if (!user) {
+    await clearAuthCookies()
+    return NextResponse.json({ error: "Usuario no encontrado" }, { status: 401 })
+  }
+
+  const [accessToken, rotated] = await Promise.all([
+    signAccessToken({ sub: user.id, email: user.email, name: user.name }),
+    rotateRefreshToken(refreshToken, user.id, record.fingerprint ?? undefined),
+  ])
+
+  await setAuthCookies(accessToken, rotated.refreshToken)
+
+  return NextResponse.json({ user })
+}
