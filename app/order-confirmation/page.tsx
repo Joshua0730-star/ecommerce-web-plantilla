@@ -1,13 +1,35 @@
 "use client"
 
 import Link from "next/link"
+import { useMemo } from "react"
+import { useSearchParams } from "next/navigation"
 import { CheckCircle, Package, Truck, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 
 export default function OrderConfirmationPage() {
-  const orderNumber = `CB-${Date.now().toString().slice(-6)}`
+  const searchParams = useSearchParams()
+
+  const orderNumber = useMemo(() => {
+    const fromQuery = searchParams.get("order")
+    if (fromQuery) return fromQuery
+
+    if (typeof window !== "undefined") {
+      const saved = window.sessionStorage.getItem("orderConfirmation")
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved)
+          if (parsed?.orderNumber) return parsed.orderNumber as string
+        } catch {
+          // ignore invalid session payload
+        }
+      }
+    }
+
+    return `CB-${Date.now().toString().slice(-6)}`
+  }, [searchParams])
+
   const estimatedDelivery = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toLocaleDateString("es-ES", {
     weekday: "long",
     year: "numeric",

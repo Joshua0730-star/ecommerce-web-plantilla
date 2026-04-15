@@ -1,55 +1,115 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
+import { prisma } from "@/lib/prisma"
+import { getCurrentUserFromCookies } from "@/lib/auth"
 
-interface PaymentData {
-  paymentMethod: "card" | "pse"
-  amount: number
-  currency: string
-  customerInfo: {
-    email: string
-    firstName: string
-    lastName: string
-    phone: string
-  }
-  shippingAddress: {
-    address: string
-    city: string
-    state: string
-    zipCode: string
-    country: string
-  }
-  cardInfo?: {
-    cardNumber: string
-    expiryDate: string
-    cvv: string
-    cardName: string
-  }
+const processPaymentSchema = z.object({
+  orderId: z.string().uuid(),
+  paymentMethod: z.enum(["card", "pse"]),
+})
+
+function generateExternalId() {
+  return `TXN_${Date.now()}_${Math.random().toString(36).slice(2, 10).toUpperCase()}`
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const paymentData: PaymentData = await request.json()
+  const user = await getCurrentUserFromCookies()
+  if (!user) {
+    return NextResponse.json({ error: "No autenticado" }, { status: 401 })
+  }
 
-    if (!paymentData.customerInfo.email || !paymentData.amount) {
-      return NextResponse.json({ error: "Datos de pago incompletos" }, { status: 400 })
-    }
+  const raw = await request.json().catch(() => null)
+  const parsed = processPaymentSchema.safeParse(raw)
 
-    console.log("Processing payment:", paymentData)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Payload inválido", issues: parsed.error.flatten() },
+      { status: 400 },
+    )
+  }
 
-    // Simular tiempo de procesamiento
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+  const { orderId, paymentMethod } = parsed.data
 
-    const paymentResult = {
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, userId: user.id },
+    include: { items: true },
+  })
+
+  if (!order) {
+    return NextResponse.json({ error: "Orden no encontrada" }, { status: 404 })
+  }
+
+  if (order.status === "PAID") {
+    const existing = await prisma.payment.findUnique({ where: { orderId } })
+    return NextResponse.json({
       success: true,
-      transactionId: `TXN_${Date.now()}`,
-      orderId: `ORD_${Date.now()}`,
-      amount: paymentData.amount,
-      currency: paymentData.currency,
+      orderId: order.id,
+      paymentId: existing?.id,
+      transactionId: existing?.externalId,
       status: "approved",
-      paymentMethod: paymentData.paymentMethod,
-      timestamp: new Date().toISOString(),
-    }
+      alreadyProcessed: true,
+    })
+  }
 
-    return NextResponse.json(paymentResult)
+  if (order.status !== "PENDING") {
+    return NextResponse.json({ error: `No se puede pagar una orden en estado ${order.status}` }, { status: 409 })
+  }
+
+  const transactionId = generateExternalId()
+
+  try {
+    const result = await prisma.$transaction(async (tx: any) => {
+      const payment = await tx.payment.upsert({
+        where: { orderId: order.id },
+        update: {
+          provider: "MANUAL",
+          amount: order.total,
+          currency: order.currency,
+          status: "SUCCEEDED",
+          externalId: transactionId,
+        },
+        create: {
+          orderId: order.id,
+          provider: "MANUAL",
+          amount: order.total,
+          currency: order.currency,
+          status: "SUCCEEDED",
+          externalId: transactionId,
+        },
+      })
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: "PAID",
+          paidAt: new Date(),
+        },
+      })
+
+      for (const item of order.items) {
+        await tx.inventory.update({
+          where: { productId: item.productId },
+          data: {
+            reserved: { decrement: item.quantity },
+            quantity: { decrement: item.quantity },
+          },
+        })
+      }
+
+      return payment
+    })
+
+    return NextResponse.json({
+      success: true,
+      transactionId,
+      paymentId: result.id,
+      orderId: order.id,
+      amount: Number(order.total),
+      currency: order.currency,
+      status: "approved",
+      paymentMethod,
+      timestamp: new Date().toISOString(),
+    })
   } catch (error) {
     console.error("Payment processing error:", error)
     return NextResponse.json({ error: "Error procesando el pago" }, { status: 500 })
