@@ -15,6 +15,7 @@ model User {
   name          String
   email         String         @unique @db.Citext
   passwordHash  String
+  emailVerifiedAt DateTime?
   lastLoginAt   DateTime?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -22,6 +23,7 @@ model User {
   addresses     Address[]
   orders        Order[]
   auditLogs     AuditLog[]
+  verificationCodes VerificationCode[]
 }
 
 model RefreshToken {
@@ -34,7 +36,7 @@ model RefreshToken {
   fingerprint String?
   createdAt   DateTime  @default(now())
 
-  @@index([userId, revokedAt])
+  @@index([userId, revokedAt], map: "idx_refreshtoken_user_revoked")
 }
 
 model Product {
@@ -52,8 +54,8 @@ model Product {
   inventory   Inventory?
   orderItems  OrderItem[]
 
-  @@index([isActive, createdAt])
-  @@index([price])
+  @@index([isActive, createdAt], map: "idx_product_active_created")
+  @@index([price], map: "idx_product_price")
 }
 
 model ProductImage {
@@ -64,7 +66,7 @@ model ProductImage {
   alt       String?
   sortOrder Int     @default(0)
 
-  @@index([productId, sortOrder])
+  @@index([productId, sortOrder], map: "idx_productimage_product_sort")
 }
 
 model Inventory {
@@ -112,8 +114,8 @@ model Order {
   items             OrderItem[]
   payment           Payment?
 
-  @@index([userId, placedAt])
-  @@index([status, placedAt])
+  @@index([userId, placedAt], map: "idx_order_user_placed")
+  @@index([status, placedAt], map: "idx_order_status_placed")
 }
 
 model OrderItem {
@@ -127,8 +129,8 @@ model OrderItem {
   currency  String  @default("COP") @db.Char(3)
   subtotal  Decimal @db.Decimal(12, 2)
 
-  @@index([orderId])
-  @@index([productId])
+  @@index([orderId], map: "idx_orderitem_order")
+  @@index([productId], map: "idx_orderitem_product")
 }
 
 model Payment {
@@ -142,7 +144,7 @@ model Payment {
   externalId String?         @unique
   createdAt  DateTime        @default(now())
 
-  @@index([orderId, status])
+  @@index([orderId, status], map: "idx_payment_order_status")
 }
 
 model AuditLog {
@@ -154,8 +156,26 @@ model AuditLog {
   userAgent String?
   createdAt DateTime    @default(now())
 
-  @@index([action, createdAt])
-  @@index([userId, createdAt])
+  @@index([action, createdAt], map: "idx_audit_action_created")
+  @@index([userId, createdAt], map: "idx_audit_user_created")
+}
+
+model VerificationCode {
+  id        String                @id @default(uuid())
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  codeHash  String
+  purpose   VerificationPurpose
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime              @default(now())
+
+  @@index([userId, purpose, expiresAt], map: "VerificationCode_user_purpose_exp_idx")
+  @@index([userId, codeHash], map: "VerificationCode_user_code_idx")
+}
+
+enum VerificationPurpose {
+  REGISTER_EMAIL
 }
 
 enum OrderStatus {

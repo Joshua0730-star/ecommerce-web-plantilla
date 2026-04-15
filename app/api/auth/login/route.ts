@@ -32,11 +32,15 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, passwordHash: true },
+    select: { id: true, email: true, name: true, passwordHash: true, emailVerifiedAt: true },
   })
 
   if (!user) {
     return NextResponse.json({ error: "Credenciales inválidas" }, { status: 401 })
+  }
+
+  if (!user.emailVerifiedAt) {
+    return NextResponse.json({ error: "Verifica tu correo antes de iniciar sesión" }, { status: 403 })
   }
 
   const valid = await verifyPassword(user.passwordHash, password)
