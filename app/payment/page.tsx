@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Lock, CreditCard, Building2, Smartphone, CheckCircle2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -23,11 +23,13 @@ import {
 
 export default function PaymentPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { clearCart } = useCart()
   const [orderData, setOrderData] = useState<any>(null)
   const [paymentMethod, setPaymentMethod] = useState("card")
   const [isProcessing, setIsProcessing] = useState(false)
   const [paymentError, setPaymentError] = useState("")
+  const [isConfirmingStripe, setIsConfirmingStripe] = useState(false)
 
   // Card payment state
   const [cardData, setCardData] = useState({
@@ -48,12 +50,75 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const savedOrderData = sessionStorage.getItem("orderData")
-    if (!savedOrderData) {
+    const returnStatus = searchParams.get("status")
+
+    if (!savedOrderData && returnStatus !== "success") {
       router.push("/cart")
       return
     }
-    setOrderData(JSON.parse(savedOrderData))
-  }, [router])
+
+    if (savedOrderData) {
+      setOrderData(JSON.parse(savedOrderData))
+    }
+  }, [router, searchParams])
+
+  useEffect(() => {
+    const status = searchParams.get("status")
+    if (status === "cancelled") {
+      setPaymentError("Tu pago fue cancelado. Puedes intentarlo nuevamente.")
+    }
+
+    if (status !== "success" || isConfirmingStripe) {
+      return
+    }
+
+    const sessionId = searchParams.get("session_id")
+    const orderId = searchParams.get("order")
+
+    if (!sessionId || !orderId) {
+      setPaymentError("No se pudo confirmar el pago de Stripe: faltan datos de retorno.")
+      return
+    }
+
+    setIsConfirmingStripe(true)
+
+    const pendingStripe = sessionStorage.getItem("pendingStripeOrder")
+    const pendingStripeData = pendingStripe ? JSON.parse(pendingStripe) : null
+
+    fetch("/api/payments/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, sessionId }),
+    })
+      .then(async (res) => {
+        const payload = await res.json().catch(() => ({}))
+        if (!res.ok || !payload?.success) {
+          throw new Error(payload?.error || "Stripe no confirmó el pago")
+        }
+
+        sessionStorage.setItem(
+          "orderConfirmation",
+          JSON.stringify({
+            orderNumber: orderId,
+            orderData: orderData ?? pendingStripeData?.orderData,
+            paymentMethod: "card",
+            paymentDate: new Date().toISOString(),
+            transactionId: payload.transactionId,
+          }),
+        )
+
+        clearCart()
+        sessionStorage.removeItem("orderData")
+        sessionStorage.removeItem("pendingStripeOrder")
+        router.replace(`/order-confirmation?order=${orderId}`)
+      })
+      .catch((confirmError: any) => {
+        setPaymentError(confirmError?.message || "No se pudo confirmar el pago")
+      })
+      .finally(() => {
+        setIsConfirmingStripe(false)
+      })
+  }, [clearCart, isConfirmingStripe, orderData, router, searchParams])
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("es-CO", {
@@ -179,6 +244,8 @@ export default function PaymentPage() {
         body: JSON.stringify({
           orderId: createOrderData.order.id,
           paymentMethod,
+          successUrl: `${window.location.origin}/payment?status=success&order=${createOrderData.order.id}&session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${window.location.origin}/payment?status=cancelled&order=${createOrderData.order.id}`,
         }),
       })
 
@@ -188,6 +255,18 @@ export default function PaymentPage() {
       }
 
       const orderNumber = createOrderData.order.id
+
+      if (paymentData?.requiresAction && paymentData?.checkoutUrl) {
+        sessionStorage.setItem(
+          "pendingStripeOrder",
+          JSON.stringify({
+            orderId: orderNumber,
+            orderData,
+          }),
+        )
+        window.location.href = paymentData.checkoutUrl
+        return
+      }
 
       // Guardar confirmación del pedido
       sessionStorage.setItem(
@@ -216,11 +295,11 @@ export default function PaymentPage() {
     }
   }
 
-  if (!orderData) {
+  if (!orderData || isConfirmingStripe) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground">Cargando información del pedido...</p>
+          <p className="text-muted-foreground">{isConfirmingStripe ? "Confirmando pago con Stripe..." : "Cargando información del pedido..."}</p>
         </div>
       </div>
     )

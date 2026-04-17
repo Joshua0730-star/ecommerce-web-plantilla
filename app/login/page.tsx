@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
@@ -54,14 +54,22 @@ type LoginForm = z.infer<typeof loginSchema>
 type RegisterForm = z.infer<typeof registerSchema>
 type VerifyForm = z.infer<typeof verifySchema>
 
+function getSafeNextPath(nextParam: string | null) {
+  if (!nextParam) return "/account"
+  if (!nextParam.startsWith("/") || nextParam.startsWith("//")) return "/account"
+  return nextParam
+}
+
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [activeTab, setActiveTab] = useState<"login" | "register" | "verify">("login")
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [pendingEmail, setPendingEmail] = useState<string>("")
   const [devCode, setDevCode] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const redirectPath = getSafeNextPath(searchParams.get("next"))
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -116,7 +124,7 @@ export default function LoginPage() {
         return
       }
 
-      router.push("/account")
+      router.push(redirectPath)
     })
   }
 
@@ -166,7 +174,7 @@ export default function LoginPage() {
       }
 
       setSuccess("Correo verificado correctamente. Redirigiendo...")
-      router.push("/account")
+      router.push(redirectPath)
     })
   }
 

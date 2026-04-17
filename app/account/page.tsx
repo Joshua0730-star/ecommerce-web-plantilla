@@ -1,15 +1,73 @@
 "use client"
 
 import Link from "next/link"
+import { useEffect, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { User, Package, Heart, Settings, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
+type CurrentUser = {
+  id: string
+  email: string
+  name: string
+  lastLoginAt?: string | null
+}
+
+function formatDate(value?: string | null) {
+  if (!value) return "No disponible"
+  return new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short" }).format(new Date(value))
+}
+
 export default function AccountPage() {
+  const router = useRouter()
+  const [user, setUser] = useState<CurrentUser | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  useEffect(() => {
+    let mounted = true
+
+    const loadCurrentUser = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" })
+        const data = await res.json().catch(() => ({}))
+
+        if (!res.ok || !data?.user) {
+          throw new Error(data?.error ?? "No se pudo cargar la sesión")
+        }
+
+        if (mounted) {
+          setUser(data.user)
+          setError(null)
+        }
+      } catch (fetchError: any) {
+        if (mounted) {
+          setError(fetchError?.message ?? "No se pudo cargar la cuenta")
+        }
+      } finally {
+        if (mounted) setLoading(false)
+      }
+    }
+
+    loadCurrentUser()
+
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  const handleLogout = () => {
+    startTransition(async () => {
+      await fetch("/api/auth/logout", { method: "POST" })
+      router.push("/login")
+    })
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-16">
-        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold tracking-tight mb-2">
             Mi <span className="font-serif italic text-accent">cuenta</span>
@@ -18,7 +76,6 @@ export default function AccountPage() {
         </div>
 
         <div className="grid lg:grid-cols-4 gap-8">
-          {/* Sidebar */}
           <div className="lg:col-span-1">
             <Card>
               <CardContent className="p-6">
@@ -27,17 +84,11 @@ export default function AccountPage() {
                     <User className="h-5 w-5 text-accent" />
                     <span className="font-medium">Perfil</span>
                   </div>
-                  <Link
-                    href="/account/orders"
-                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors"
-                  >
+                  <Link href="/account/orders" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                     <Package className="h-5 w-5" />
                     <span>Mis pedidos</span>
                   </Link>
-                  <Link
-                    href="/wishlist"
-                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors"
-                  >
+                  <Link href="/wishlist" className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                     <Heart className="h-5 w-5" />
                     <span>Lista de deseos</span>
                   </Link>
@@ -48,46 +99,53 @@ export default function AccountPage() {
                     <Settings className="h-5 w-5" />
                     <span>Configuración</span>
                   </Link>
-                  <button className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors w-full text-left">
+                  <button
+                    className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors w-full text-left disabled:opacity-60"
+                    onClick={handleLogout}
+                    disabled={isPending}
+                  >
                     <LogOut className="h-5 w-5" />
-                    <span>Cerrar sesión</span>
+                    <span>{isPending ? "Cerrando sesión..." : "Cerrar sesión"}</span>
                   </button>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Main Content */}
           <div className="lg:col-span-3 space-y-8">
-            {/* Profile Info */}
             <Card>
               <CardHeader>
                 <CardTitle>Información personal</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Nombre</label>
-                    <p className="font-medium">Juan Pérez</p>
+                {loading ? (
+                  <p className="text-sm text-muted-foreground">Cargando tu sesión...</p>
+                ) : error ? (
+                  <p className="text-sm text-destructive">{error}</p>
+                ) : (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground">Nombre</label>
+                      <p className="font-medium">{user?.name ?? "No disponible"}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground">Email</label>
+                      <p className="font-medium">{user?.email ?? "No disponible"}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground">ID de cliente</label>
+                      <p className="font-medium">{user?.id ?? "No disponible"}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-muted-foreground">Último acceso</label>
+                      <p className="font-medium">{formatDate(user?.lastLoginAt)}</p>
+                    </div>
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Email</label>
-                    <p className="font-medium">juan@email.com</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Teléfono</label>
-                    <p className="font-medium">+57 300 123 4567</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Fecha de registro</label>
-                    <p className="font-medium">15 de enero, 2024</p>
-                  </div>
-                </div>
+                )}
                 <Button variant="outline">Editar información</Button>
               </CardContent>
             </Card>
 
-            {/* Recent Orders */}
             <Card>
               <CardHeader>
                 <CardTitle>Pedidos recientes</CardTitle>
@@ -121,7 +179,6 @@ export default function AccountPage() {
               </CardContent>
             </Card>
 
-            {/* Quick Actions */}
             <div className="grid md:grid-cols-3 gap-4">
               <Card>
                 <CardContent className="pt-6 text-center space-y-3">
