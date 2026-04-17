@@ -139,38 +139,76 @@ export default function PaymentPage() {
     setIsProcessing(true)
 
     try {
-      // Simular procesamiento de pago
-      await new Promise((resolve) => setTimeout(resolve, 3000))
+      const formData = orderData?.formData ?? {}
+      const items = (orderData?.items ?? []).map((item: any) => ({
+        id: item.id,
+        quantity: item.quantity,
+      }))
 
-      // Simular éxito/fallo aleatorio (90% éxito)
-      const isSuccess = Math.random() > 0.1
+      const createOrderRes = await fetch("/api/orders/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items,
+          shippingAddress: {
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            zipCode: formData.zipCode,
+            country: formData.country,
+            notes: formData.notes,
+          },
+          customerInfo: {
+            email: formData.email,
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            phone: formData.phone,
+          },
+          totals: orderData?.totals,
+        }),
+      })
 
-      if (isSuccess) {
-        // Generar número de orden
-        const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`
-
-        // Guardar confirmación del pedido
-        sessionStorage.setItem(
-          "orderConfirmation",
-          JSON.stringify({
-            orderNumber,
-            orderData,
-            paymentMethod,
-            paymentDate: new Date().toISOString(),
-          }),
-        )
-
-        // Limpiar carrito
-        clearCart()
-
-        // Limpiar datos del pedido
-        sessionStorage.removeItem("orderData")
-
-        // Redirigir a confirmación
-        router.push(`/order-confirmation?order=${orderNumber}`)
-      } else {
-        throw new Error("El pago fue rechazado por tu banco. Por favor intenta con otro método de pago.")
+      const createOrderData = await createOrderRes.json()
+      if (!createOrderRes.ok || !createOrderData?.order?.id) {
+        throw new Error(createOrderData?.error || "No se pudo crear la orden")
       }
+
+      const paymentRes = await fetch("/api/payments/process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: createOrderData.order.id,
+          paymentMethod,
+        }),
+      })
+
+      const paymentData = await paymentRes.json()
+      if (!paymentRes.ok || !paymentData?.success) {
+        throw new Error(paymentData?.error || "No se pudo procesar el pago")
+      }
+
+      const orderNumber = createOrderData.order.id
+
+      // Guardar confirmación del pedido
+      sessionStorage.setItem(
+        "orderConfirmation",
+        JSON.stringify({
+          orderNumber,
+          orderData,
+          paymentMethod,
+          paymentDate: new Date().toISOString(),
+          transactionId: paymentData.transactionId,
+        }),
+      )
+
+      // Limpiar carrito
+      clearCart()
+
+      // Limpiar datos del pedido
+      sessionStorage.removeItem("orderData")
+
+      // Redirigir a confirmación
+      router.push(`/order-confirmation?order=${orderNumber}`)
     } catch (error: any) {
       setPaymentError(error.message || "Error al procesar el pago. Por favor intenta nuevamente.")
     } finally {

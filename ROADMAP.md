@@ -63,3 +63,12 @@ Orden recomendado de ejecución inmediata
 6. Búsqueda/performance y observabilidad.
 
 Si quieres, puedo empezar por el middleware de auth + rate limiting y luego el CRUD de direcciones para conectar la página de cuenta.
+
+---
+
+Avance técnico (2026-04-15)
+
+- [x] `POST /api/orders/create` migrado de mock a persistencia real en Prisma con validación y reserva de inventario.
+- [x] `POST /api/payments/process` migrado de mock a persistencia real de `Payment` + transición de orden a `PAID` + descuento de inventario reservado.
+- [x] `app/payment/page.tsx` conectado al flujo backend real (crear orden y luego procesar pago).
+- [ ] Próximo paso inmediato: webhook PSP real (Stripe) e idempotencia fuerte para producción.

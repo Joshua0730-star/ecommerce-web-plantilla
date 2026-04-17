@@ -6,8 +6,8 @@ import { signAccessToken, issueAndStoreRefreshToken, setAuthCookies } from "@/li
 import { rateLimit } from "@/lib/rate-limit"
 
 const schema = z.object({
-  email: z.string().email().toLowerCase(),
-  code: z.string().min(6).max(6),
+  email: z.string().trim().email().toLowerCase(),
+  code: z.string().trim().length(6),
 })
 
 export async function POST(req: NextRequest) {
