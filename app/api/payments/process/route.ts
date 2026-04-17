@@ -6,10 +6,115 @@ import { getCurrentUserFromCookies } from "@/lib/auth"
 const processPaymentSchema = z.object({
   orderId: z.string().uuid(),
   paymentMethod: z.enum(["card", "pse"]),
+  successUrl: z.string().url().optional(),
+  cancelUrl: z.string().url().optional(),
 })
+
+function getStripeSecret() {
+  const secret = process.env.STRIPE_SECRET_KEY
+  if (!secret) {
+    throw new Error("STRIPE_SECRET_KEY no está configurado")
+  }
+  return secret
+}
+
+async function createStripeCheckoutSession(input: {
+  order: any
+  user: { email: string; id: string }
+  successUrl: string
+  cancelUrl: string
+}) {
+  const body = new URLSearchParams()
+  body.set("mode", "payment")
+  body.set("customer_email", input.user.email)
+  body.set("success_url", input.successUrl)
+  body.set("cancel_url", input.cancelUrl)
+  body.set("metadata[orderId]", input.order.id)
+  body.set("metadata[userId]", input.user.id)
+
+  input.order.items.forEach((item: any, index: number) => {
+    body.set(`line_items[${index}][quantity]`, String(item.quantity))
+    body.set(`line_items[${index}][price_data][currency]`, input.order.currency.toLowerCase())
+    body.set(`line_items[${index}][price_data][unit_amount]`, String(Math.round(Number(item.unitPrice) * 100)))
+    body.set(`line_items[${index}][price_data][product_data][name]`, item.product.name)
+  })
+
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getStripeSecret()}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  })
+
+  const payload = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(payload?.error?.message || "No se pudo crear la sesión de Stripe")
+  }
+
+  return payload as { id: string; url?: string | null }
+}
 
 function generateExternalId() {
   return `TXN_${Date.now()}_${Math.random().toString(36).slice(2, 10).toUpperCase()}`
+}
+
+async function processManualPsePayment(order: any) {
+  const transactionId = generateExternalId()
+
+  const result = await prisma.$transaction(async (tx: any) => {
+    const payment = await tx.payment.upsert({
+      where: { orderId: order.id },
+      update: {
+        provider: "MANUAL",
+        amount: order.total,
+        currency: order.currency,
+        status: "SUCCEEDED",
+        externalId: transactionId,
+      },
+      create: {
+        orderId: order.id,
+        provider: "MANUAL",
+        amount: order.total,
+        currency: order.currency,
+        status: "SUCCEEDED",
+        externalId: transactionId,
+      },
+    })
+
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: "PAID",
+        paidAt: new Date(),
+      },
+    })
+
+    for (const item of order.items) {
+      await tx.inventory.update({
+        where: { productId: item.productId },
+        data: {
+          reserved: { decrement: item.quantity },
+          quantity: { decrement: item.quantity },
+        },
+      })
+    }
+
+    return payment
+  })
+
+  return NextResponse.json({
+    success: true,
+    transactionId,
+    paymentId: result.id,
+    orderId: order.id,
+    amount: Number(order.total),
+    currency: order.currency,
+    status: "approved",
+    paymentMethod: "pse",
+    timestamp: new Date().toISOString(),
+  })
 }
 
 export async function POST(request: NextRequest) {
@@ -22,17 +127,14 @@ export async function POST(request: NextRequest) {
   const parsed = processPaymentSchema.safeParse(raw)
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Payload inválido", issues: parsed.error.flatten() },
-      { status: 400 },
-    )
+    return NextResponse.json({ error: "Payload inválido", issues: parsed.error.flatten() }, { status: 400 })
   }
 
-  const { orderId, paymentMethod } = parsed.data
+  const { orderId, paymentMethod, successUrl, cancelUrl } = parsed.data
 
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: user.id },
-    include: { items: true },
+    include: { items: { include: { product: true } } },
   })
 
   if (!order) {
@@ -55,61 +157,53 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `No se puede pagar una orden en estado ${order.status}` }, { status: 409 })
   }
 
-  const transactionId = generateExternalId()
+  if (paymentMethod === "card") {
+    if (!successUrl || !cancelUrl) {
+      return NextResponse.json({ error: "Faltan URLs de retorno para Stripe" }, { status: 400 })
+    }
 
-  try {
-    const result = await prisma.$transaction(async (tx: any) => {
-      const payment = await tx.payment.upsert({
+    try {
+      const session = await createStripeCheckoutSession({
+        order,
+        user: { id: user.id, email: user.email },
+        successUrl,
+        cancelUrl,
+      })
+
+      await prisma.payment.upsert({
         where: { orderId: order.id },
         update: {
-          provider: "MANUAL",
+          provider: "STRIPE",
           amount: order.total,
           currency: order.currency,
-          status: "SUCCEEDED",
-          externalId: transactionId,
+          status: "PENDING",
+          externalId: session.id,
         },
         create: {
           orderId: order.id,
-          provider: "MANUAL",
+          provider: "STRIPE",
           amount: order.total,
           currency: order.currency,
-          status: "SUCCEEDED",
-          externalId: transactionId,
+          status: "PENDING",
+          externalId: session.id,
         },
       })
 
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          status: "PAID",
-          paidAt: new Date(),
-        },
+      return NextResponse.json({
+        success: true,
+        requiresAction: true,
+        checkoutUrl: session.url,
+        sessionId: session.id,
+        orderId: order.id,
+        status: "pending",
       })
+    } catch (error: any) {
+      return NextResponse.json({ error: error?.message || "No se pudo iniciar Stripe Checkout" }, { status: 500 })
+    }
+  }
 
-      for (const item of order.items) {
-        await tx.inventory.update({
-          where: { productId: item.productId },
-          data: {
-            reserved: { decrement: item.quantity },
-            quantity: { decrement: item.quantity },
-          },
-        })
-      }
-
-      return payment
-    })
-
-    return NextResponse.json({
-      success: true,
-      transactionId,
-      paymentId: result.id,
-      orderId: order.id,
-      amount: Number(order.total),
-      currency: order.currency,
-      status: "approved",
-      paymentMethod,
-      timestamp: new Date().toISOString(),
-    })
+  try {
+    return await processManualPsePayment(order)
   } catch (error) {
     console.error("Payment processing error:", error)
     return NextResponse.json({ error: "Error procesando el pago" }, { status: 500 })

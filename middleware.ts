@@ -37,7 +37,7 @@ export async function middleware(req: NextRequest) {
   if (!access) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     const url = new URL("/login", req.url)
-    url.searchParams.set("next", pathname)
+    url.searchParams.set("next", `${pathname}${req.nextUrl.search}`)
     return NextResponse.redirect(url)
   }
 
@@ -45,7 +45,7 @@ export async function middleware(req: NextRequest) {
   if (!payload || !payload.sub) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     const url = new URL("/login", req.url)
-    url.searchParams.set("next", pathname)
+    url.searchParams.set("next", `${pathname}${req.nextUrl.search}`)
     return NextResponse.redirect(url)
   }
 
