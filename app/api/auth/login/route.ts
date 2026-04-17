@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { createHash } from "crypto"
 
 const loginSchema = z.object({
-  email: z.string().email().toLowerCase(),
+  email: z.string().trim().email().toLowerCase(),
   password: z.string().min(8).max(72),
 })
 
