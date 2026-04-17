@@ -1,8 +1,10 @@
 import { cookies } from "next/headers"
 import { SignJWT, jwtVerify } from "jose"
-import { randomBytes, createHash } from "crypto"
-import argon2 from "argon2"
+import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "crypto"
+import { promisify } from "util"
 import { prisma } from "@/lib/prisma"
+
+const scrypt = promisify(scryptCallback)
 
 const ACCESS_TOKEN_TTL_SECONDS = 120 * 60 // 120 minutes
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60 // 7 days
@@ -10,18 +12,44 @@ const ACCESS_TOKEN_ALG = (process.env.ACCESS_TOKEN_ALG ?? "HS256") as "HS256"
 export const ACCESS_TOKEN_TTL = ACCESS_TOKEN_TTL_SECONDS
 export const REFRESH_TOKEN_TTL = REFRESH_TOKEN_TTL_SECONDS
 
+const PASSWORD_SCHEME = "scrypt"
+const SCRYPT_KEYLEN = 64
+
 function getSecret(name: "ACCESS_TOKEN_SECRET" | "REFRESH_TOKEN_SECRET") {
   const value = process.env[name]
   if (!value) throw new Error(`Missing env ${name}`)
   return new TextEncoder().encode(value)
 }
 
+function encodeB64(input: Buffer | Uint8Array) {
+  return Buffer.from(input).toString("base64url")
+}
+
+function decodeB64(input: string) {
+  return Buffer.from(input, "base64url")
+}
+
 export async function hashPassword(password: string) {
-  return argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 })
+  const salt = randomBytes(16)
+  const derived = (await scrypt(password, salt, SCRYPT_KEYLEN)) as Buffer
+  return `${PASSWORD_SCHEME}$${encodeB64(salt)}$${encodeB64(derived)}`
 }
 
 export async function verifyPassword(hash: string, password: string) {
-  return argon2.verify(hash, password)
+  if (hash.startsWith("$argon2")) {
+    // Legacy argon2 hashes are considered invalid in this runtime-safe build.
+    return false
+  }
+
+  const [scheme, saltB64, digestB64] = hash.split("$")
+  if (scheme !== PASSWORD_SCHEME || !saltB64 || !digestB64) return false
+
+  const salt = decodeB64(saltB64)
+  const expected = decodeB64(digestB64)
+  const derived = (await scrypt(password, salt, expected.length)) as Buffer
+
+  if (expected.length !== derived.length) return false
+  return timingSafeEqual(expected, derived)
 }
 
 export function generateRefreshTokenString() {
