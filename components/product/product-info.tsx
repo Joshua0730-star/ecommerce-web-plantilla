@@ -1,4 +1,4 @@
-import { Star, Truck, Shield, RotateCcw } from "lucide-react"
+import { Star, Truck, Shield, RotateCcw, ShoppingBag, Heart, Share2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -117,7 +117,7 @@ export function ProductInfo({
           onClick={onAddToCart}
           disabled={!canAddToCart}
         >
-          <span className="mr-2">🛒</span>
+          < ShoppingBag className="mr-2 h-5 w-5" />
           {!canAddToCart ? "Selecciona opciones" : "Agregar al carrito"}
         </Button>
 
@@ -129,12 +129,12 @@ export function ProductInfo({
             className="flex-1 bg-transparent"
             onClick={onAddToWishlist}
           >
-            <span className="mr-2">❤️</span>
+            <Heart className="mr-2 h-5 w-5" />
             Agregar a favoritos
           </Button>
 
           <Button type="button" variant="outline" size="lg">
-            <span className="mr-2">📤</span>
+            <Share2 className="h-5 w-5" />
           </Button>
         </div>
       </div>

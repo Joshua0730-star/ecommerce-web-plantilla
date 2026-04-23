@@ -1,4 +1,7 @@
+"use client"
+
 import { ArrowRight, Star } from "lucide-react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 
@@ -40,13 +43,17 @@ export function HeroSection() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" className="group">
-                Explorar Colección
-                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Button>
-              <Button variant="outline" size="lg">
-                Ver Exclusivas
-              </Button>
+              <Link href="/collections">
+                <Button size="lg" className="group">
+                  Explorar Colección
+                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </Link>
+              <Link href="/exclusives">
+                <Button variant="outline" size="lg">
+                  Ver Exclusivas
+                </Button>
+              </Link>
             </div>
 
             {/* Stats */}

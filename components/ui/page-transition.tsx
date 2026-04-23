@@ -1,25 +1,39 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
-export function PageTransition({ children }: { children: React.ReactNode }) {
+interface PageTransitionProps {
+  children: ReactNode
+}
+
+export function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname()
+  const [displayChildren, setDisplayChildren] = useState(children)
   const [isTransitioning, setIsTransitioning] = useState(false)
 
   useEffect(() => {
-    setIsTransitioning(true)
-    const timer = setTimeout(() => setIsTransitioning(false), 100)
-    return () => clearTimeout(timer)
-  }, [pathname])
+    if (displayChildren !== children) {
+      setIsTransitioning(true)
+      const timer = setTimeout(() => {
+        setDisplayChildren(children)
+        setIsTransitioning(false)
+      }, 150)
+      return () => clearTimeout(timer)
+    }
+  }, [children, displayChildren])
 
   return (
     <div
-      className={`transition-opacity duration-150 ${
-        isTransitioning ? "opacity-50" : "opacity-100"
+      className={`transition-opacity duration-200 ${
+        isTransitioning ? "opacity-0" : "opacity-100"
       }`}
     >
-      {children}
+      {displayChildren}
     </div>
   )
+}
+
+export function fadeIn() {
+  return { animation: "fadeIn 0.2s ease-out" }
 }

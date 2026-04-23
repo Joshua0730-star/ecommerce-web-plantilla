@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { toastWarning, toastError } from "@/components/notifications/toast"
+import { toastWarning } from "@/components/notifications/toast"
 
 interface CheckoutButtonProps {
   disabled?: boolean
@@ -23,13 +23,16 @@ export function CheckoutButton({ disabled, cartItemsCount = 0 }: CheckoutButtonP
 
     setIsLoading(true)
     try {
-      const response = await fetch("/api/auth/check-auth", {
-        method: "POST",
-      })
+      const response = await fetch("/api/auth/check-auth")
+
+      if (!response.ok) {
+        router.push("/login?redirect=/checkout")
+        return
+      }
 
       const data = await response.json()
 
-      if (!response.ok || !data.authenticated) {
+      if (!data.authenticated) {
         router.push("/login?redirect=/checkout")
         return
       }
@@ -37,7 +40,7 @@ export function CheckoutButton({ disabled, cartItemsCount = 0 }: CheckoutButtonP
       router.push("/checkout")
     } catch (error) {
       console.error("Auth check error:", error)
-      toastError("Error", "No se pudo verificar la sesión")
+      router.push("/login?redirect=/checkout")
     } finally {
       setIsLoading(false)
     }

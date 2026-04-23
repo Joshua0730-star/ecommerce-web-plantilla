@@ -25,6 +25,7 @@ model User {
   auditLogs         AuditLog[]
   verificationCodes VerificationCode[]
   carts             Cart[]
+  wishlists         Wishlist[]
 }
 
 model RefreshToken {
@@ -43,19 +44,20 @@ model RefreshToken {
 
 model Product {
   id          String         @id @default(uuid())
-  sku         String         @unique
+  sku         String        @unique
   name        String
-  slug        String         @unique
+  slug        String        @unique
   description String?
-  price       Decimal        @db.Decimal(12, 2)
-  currency    String         @default("COP") @db.Char(3)
-  isActive    Boolean        @default(true)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  price       Decimal       @db.Decimal(12, 2)
+  currency    String        @default("COP") @db.Char(3)
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   images      ProductImage[]
   inventory   Inventory?
   orderItems  OrderItem[]
   cartItems   CartItem[]
+  wishlistItems Wishlist[]
 
   @@index([isActive, createdAt], map: "idx_product_active_created")
   @@index([price], map: "idx_product_price")
@@ -176,6 +178,21 @@ model Cart {
 
   @@index([userId, status], map: "idx_cart_user_status")
   @@index([expiresAt], map: "idx_cart_expires")
+}
+
+model Wishlist {
+  id           String        @id @default(uuid())
+  sessionId    String?       @unique // Para usuarios no logueados (cookie)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId   String
+  createdAt   DateTime     @default(now())
+
+  @@unique([sessionId, productId], map: "idx_wishlist_session_product")
+  @@unique([userId, productId], map: "idx_wishlist_user_product")
+  @@index([sessionId], map: "idx_wishlist_session")
+  @@index([userId], map: "idx_wishlist_user")
 }
 
 model CartItem {

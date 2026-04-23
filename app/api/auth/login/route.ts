@@ -16,6 +16,24 @@ function clientId(req: NextRequest) {
   return { ip, fingerprint: createHash("sha256").update(`${ip}|${ua}`).digest("hex") }
 }
 
+async function syncWishlistToDb(userId: string, sessionId: string | null) {
+  if (!sessionId) return
+  const guestWishlist = await prisma.wishlist.findMany({
+    where: { sessionId },
+  })
+  if (guestWishlist.length === 0) return
+  for (const item of guestWishlist) {
+    await prisma.wishlist.upsert({
+      where: {
+        userId_productId: { userId, productId: item.productId },
+      },
+      create: { userId, productId: item.productId },
+      update: { createdAt: new Date() },
+    })
+  }
+  await prisma.wishlist.deleteMany({ where: { sessionId } })
+}
+
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null)
   const parsed = loginSchema.safeParse(body)
@@ -54,6 +72,9 @@ export async function POST(req: NextRequest) {
     signAccessToken({ sub: user.id, email: user.email, name: user.name }),
     issueAndStoreRefreshToken(user.id, fingerprint),
   ])
+
+  const sessionId = req.headers.get("cart_session") || null
+  await syncWishlistToDb(user.id, sessionId)
 
   await setAuthCookies(accessToken, refresh.refreshToken)
 

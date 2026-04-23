@@ -1,4 +1,4 @@
-import { Heart, User } from "lucide-react"
+import { Heart, User, Truck, Package } from "lucide-react"
 import { Logo } from "@/components/ui/logo"
 import { SearchBar } from "./search-bar"
 import { NavigationMenu } from "./navigation-menu"
@@ -13,7 +13,13 @@ export function Header() {
       <div className="bg-primary text-primary-foreground">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-center py-2 text-sm">
-            <span className="text-center">🚚 Envío gratis en compras superiores a $50.000 | 📦 Entrega en 24-48h</span>
+            <span className="flex items-center gap-2 text-center">
+              <Truck className="h-4 w-4" />
+              <span>Envio gratis en compras superiores a $50.000</span>
+              <span className="mx-1">|</span>
+              <Package className="h-4 w-4" />
+              <span>Entrega en 24-48h</span>
+            </span>
           </div>
         </div>
       </div>

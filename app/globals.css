@@ -169,7 +169,13 @@
   }
 
   .hover-lift {
-    @apply transition-transform duration-200 hover:scale-[1.02];
+    @apply transition-all duration-200 ease-out;
+    transition-property: transform, box-shadow;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.15);
   }
 
   .product-shadow {
@@ -178,5 +184,13 @@
 
   .premium-gradient {
     background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
+  }
+
+  .click-scale {
+    @apply transition-transform duration-100 ease-out;
+  }
+
+  .click-scale:active {
+    transform: scale(0.96);
   }
 }
