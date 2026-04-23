@@ -29,6 +29,7 @@ function decodeB64(input: string) {
   return Buffer.from(input, "base64url")
 }
 
+
 export async function hashPassword(password: string) {
   const salt = randomBytes(16)
   const derived = (await scrypt(password, salt, SCRYPT_KEYLEN)) as Buffer
@@ -144,12 +145,20 @@ export async function getCurrentUserFromCookies() {
     if (!payload.sub) return null
     const user = await prisma.user.findUnique({
       where: { id: payload.sub as string },
-      select: { id: true, email: true, name: true, lastLoginAt: true },
+      select: { id: true, email: true, name: true, role: true, lastLoginAt: true },
     })
     return user
   } catch {
     return null
   }
+}
+
+export async function requireAdmin() {
+  const user = await getCurrentUserFromCookies()
+  if (!user || user.role !== "ADMIN") {
+    return null
+  }
+  return user
 }
 
 const CART_COOKIE_NAME = "cart_session"

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Heart, ShoppingBag, Star, Eye } from "lucide-react"
+import { Heart, ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,22 +10,23 @@ import { ProductQuickAdd } from "@/components/product/product-quick-add"
 interface Product {
   id: string
   name: string
+  slug: string
   price: number
-  originalPrice?: number
-  image: string
-  category: string
-  rating: number
-  reviews: number
+  originalPrice: number | null
+  category: string | null
   colors: string[]
   sizes: string[]
-  isNew?: boolean
-  isLimited?: boolean
-  isBestseller?: boolean
+  isNew: boolean
+  isLimited: boolean
+  isBestseller: boolean
+  stock: number
+  images: { id: string; url: string; alt: string | null; sortOrder: number }[]
 }
 
 interface ProductGridProps {
   products: Product[]
   loading?: boolean
+  error?: string | null
 }
 
 function ProductCard({ product }: { product: Product }) {
@@ -42,13 +43,15 @@ function ProductCard({ product }: { product: Product }) {
     return Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
   }
 
+  const mainImage = product.images[0]?.url || "/placeholder.svg"
+
   return (
     <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
       <CardContent className="p-0 relative">
-        <Link href={`/products/${product.id}`}>
+        <Link href={`/products/${product.slug}`}>
           <div className="relative aspect-square overflow-hidden">
             <img
-              src={product.image || "/placeholder.svg"}
+              src={mainImage}
               alt={product.name}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
@@ -83,8 +86,8 @@ function ProductCard({ product }: { product: Product }) {
               name: product.name,
               price: product.price,
               originalPrice: product.originalPrice,
-              stock: 10,
-              image: product.image,
+              stock: product.stock,
+              image: mainImage,
             }}
           >
             <Button className="w-full" size="sm">
@@ -97,36 +100,11 @@ function ProductCard({ product }: { product: Product }) {
         <div className="p-4 space-y-3">
           <div>
             <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
-            <Link href={`/products/${product.id}`}>
+            <Link href={`/products/${product.slug}`}>
               <h3 className="font-medium text-foreground group-hover:text-accent transition-colors line-clamp-2">
                 {product.name}
               </h3>
             </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              <span className="text-sm font-medium">{product.rating}</span>
-            </div>
-            <span className="text-xs text-muted-foreground">({product.reviews})</span>
-          </div>
-
-          {/* Colors */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Colores:</span>
-            <div className="flex gap-1">
-              {product.colors.slice(0, 4).map((color, index) => (
-                <div
-                  key={index}
-                  className="w-4 h-4 rounded-full border border-border"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-              {product.colors.length > 4 && (
-                <span className="text-xs text-muted-foreground">+{product.colors.length - 4}</span>
-              )}
-            </div>
           </div>
 
           <div className="flex items-center justify-between">
