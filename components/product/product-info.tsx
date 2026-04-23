@@ -1,30 +1,23 @@
-"use client"
-
-import { Label } from "@/components/ui/label"
-
-import { useState } from "react"
-import { Star, Heart, Share2, ShoppingBag, Minus, Plus, Truck, Shield, RotateCcw } from "lucide-react"
+import { Star, Truck, Shield, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ProductPriceDisplay } from "./product-display"
+import { StockIndicator } from "./product-display"
+import type { ProductBasic } from "@/types"
+
+export interface ProductDetail extends ProductBasic {
+  rating: number
+  reviews: number
+  description: string
+  features: string[]
+  materials: string[]
+  careInstructions: string[]
+}
 
 interface ProductInfoProps {
-  product: {
-    id: string
-    name: string
-    price: number
-    originalPrice?: number
-    rating: number
-    reviews: number
-    description: string
-    features: string[]
-    materials: string[]
-    careInstructions: string[]
-    isNew?: boolean
-    isLimited?: boolean
-    stock: number
-  }
+  product: ProductDetail
   selectedColor: string
   selectedSize: string
   quantity: number
@@ -42,31 +35,10 @@ export function ProductInfo({
   onAddToCart,
   onAddToWishlist,
 }: ProductInfoProps) {
-  const [isWishlisted, setIsWishlisted] = useState(false)
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(price)
-  }
-
-  const getDiscountPercentage = () => {
-    if (!product.originalPrice) return 0
-    return Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-  }
-
-  const handleWishlist = () => {
-    setIsWishlisted(!isWishlisted)
-    onAddToWishlist()
-  }
-
   const canAddToCart = selectedColor && selectedSize && product.stock > 0
 
   return (
     <div className="space-y-6">
-      {/* Product Title & Badges */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {product.isNew && (
@@ -75,12 +47,10 @@ export function ProductInfo({
             </Badge>
           )}
           {product.isLimited && <Badge variant="destructive">Edición Limitada</Badge>}
-          {getDiscountPercentage() > 0 && <Badge variant="secondary">-{getDiscountPercentage()}%</Badge>}
         </div>
 
         <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
 
-        {/* Rating */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -97,158 +67,174 @@ export function ProductInfo({
         </div>
       </div>
 
-      {/* Price */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-3">
-          <span className="text-3xl font-bold">{formatPrice(product.price)}</span>
-          {product.originalPrice && (
-            <span className="text-xl text-muted-foreground line-through">{formatPrice(product.originalPrice)}</span>
-          )}
-        </div>
-        {getDiscountPercentage() > 0 && (
-          <p className="text-sm text-green-600">
-            Ahorras {formatPrice(product.originalPrice! - product.price)} ({getDiscountPercentage()}% de descuento)
-          </p>
-        )}
-      </div>
+      <ProductPriceDisplay
+        price={product.price}
+        originalPrice={product.originalPrice}
+        size="lg"
+      />
 
       <Separator />
 
-      {/* Stock Status */}
-      <div className="space-y-2">
-        {product.stock > 0 ? (
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-green-500 rounded-full" />
-            <span className="text-sm text-green-600 font-medium">En stock ({product.stock} disponibles)</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-red-500 rounded-full" />
-            <span className="text-sm text-red-600 font-medium">Agotado</span>
-          </div>
-        )}
-      </div>
+      <StockIndicator stock={product.stock} />
 
-      {/* Quantity Selector */}
       <div className="space-y-3">
-        <Label className="text-base font-medium">Cantidad</Label>
+        <label className="text-base font-medium">Cantidad</label>
         <div className="flex items-center gap-3">
           <div className="flex items-center border border-border rounded-lg">
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
               disabled={quantity <= 1}
               className="h-10 w-10 p-0"
+              aria-label="Decrease quantity"
             >
-              <Minus className="h-4 w-4" />
+              <span aria-hidden="true">-</span>
             </Button>
-            <span className="w-12 text-center font-medium">{quantity}</span>
+            <span className="w-12 text-center font-medium" aria-live="polite">{quantity}</span>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               onClick={() => onQuantityChange(Math.min(product.stock, quantity + 1))}
               disabled={quantity >= product.stock}
               className="h-10 w-10 p-0"
+              aria-label="Increase quantity"
             >
-              <Plus className="h-4 w-4" />
+              <span aria-hidden="true">+</span>
             </Button>
           </div>
           <span className="text-sm text-muted-foreground">Máximo {product.stock} unidades</span>
         </div>
       </div>
 
-      {/* Action Buttons */}
       <div className="space-y-3">
-        <Button size="lg" className="w-full" onClick={onAddToCart} disabled={!canAddToCart}>
-          <ShoppingBag className="h-5 w-5 mr-2" />
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          onClick={onAddToCart}
+          disabled={!canAddToCart}
+        >
+          <span className="mr-2">🛒</span>
           {!canAddToCart ? "Selecciona opciones" : "Agregar al carrito"}
         </Button>
 
         <div className="flex gap-3">
-          <Button variant="outline" size="lg" className="flex-1 bg-transparent" onClick={handleWishlist}>
-            <Heart className={`h-5 w-5 mr-2 ${isWishlisted ? "fill-current text-red-500" : ""}`} />
-            {isWishlisted ? "En favoritos" : "Agregar a favoritos"}
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="flex-1 bg-transparent"
+            onClick={onAddToWishlist}
+          >
+            <span className="mr-2">❤️</span>
+            Agregar a favoritos
           </Button>
 
-          <Button variant="outline" size="lg">
-            <Share2 className="h-5 w-5" />
+          <Button type="button" variant="outline" size="lg">
+            <span className="mr-2">📤</span>
           </Button>
         </div>
       </div>
 
-      {/* Benefits */}
-      <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-        <div className="flex items-center gap-3">
-          <Truck className="h-5 w-5 text-accent" />
-          <div>
-            <div className="font-medium">Envío gratis</div>
-            <div className="text-sm text-muted-foreground">En compras superiores a $50.000</div>
-          </div>
-        </div>
+      <ProductBenefits />
 
-        <div className="flex items-center gap-3">
-          <Shield className="h-5 w-5 text-accent" />
-          <div>
-            <div className="font-medium">Garantía de calidad</div>
-            <div className="text-sm text-muted-foreground">30 días de garantía</div>
-          </div>
-        </div>
+      <ProductTabs
+        description={product.description}
+        features={product.features}
+        materials={product.materials}
+        careInstructions={product.careInstructions}
+      />
+    </div>
+  )
+}
 
-        <div className="flex items-center gap-3">
-          <RotateCcw className="h-5 w-5 text-accent" />
-          <div>
-            <div className="font-medium">Devoluciones fáciles</div>
-            <div className="text-sm text-muted-foreground">15 días para cambios</div>
-          </div>
+function ProductBenefits() {
+  return (
+    <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+      <div className="flex items-center gap-3">
+        <Truck className="h-5 w-5 text-accent" />
+        <div>
+          <div className="font-medium">Envío gratis</div>
+          <div className="text-sm text-muted-foreground">En compras superiores a $50.000</div>
         </div>
       </div>
 
-      {/* Product Details Tabs */}
-      <Tabs defaultValue="description" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="description">Descripción</TabsTrigger>
-          <TabsTrigger value="features">Características</TabsTrigger>
-          <TabsTrigger value="care">Cuidados</TabsTrigger>
-        </TabsList>
+      <div className="flex items-center gap-3">
+        <Shield className="h-5 w-5 text-accent" />
+        <div>
+          <div className="font-medium">Garantía de calidad</div>
+          <div className="text-sm text-muted-foreground">30 días de garantía</div>
+        </div>
+      </div>
 
-        <TabsContent value="description" className="space-y-4 mt-6">
-          <p className="text-muted-foreground leading-relaxed">{product.description}</p>
-        </TabsContent>
+      <div className="flex items-center gap-3">
+        <RotateCcw className="h-5 w-5 text-accent" />
+        <div>
+          <div className="font-medium">Devoluciones fáciles</div>
+          <div className="text-sm text-muted-foreground">15 días para cambios</div>
+        </div>
+      </div>
+    </div>
+  )
+}
 
-        <TabsContent value="features" className="space-y-4 mt-6">
-          <ul className="space-y-2">
-            {product.features.map((feature, index) => (
-              <li key={index} className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 bg-accent rounded-full mt-2 flex-shrink-0" />
-                <span className="text-muted-foreground">{feature}</span>
-              </li>
-            ))}
-          </ul>
+interface ProductTabsProps {
+  description: string
+  features: string[]
+  materials: string[]
+  careInstructions: string[]
+}
 
+function ProductTabs({ description, features, materials, careInstructions }: ProductTabsProps) {
+  return (
+    <Tabs defaultValue="description" className="w-full">
+      <TabsList className="grid w-full grid-cols-3">
+        <TabsTrigger value="description">Descripción</TabsTrigger>
+        <TabsTrigger value="features">Características</TabsTrigger>
+        <TabsTrigger value="care">Cuidados</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="description" className="space-y-4 mt-6">
+        <p className="text-muted-foreground leading-relaxed">{description}</p>
+      </TabsContent>
+
+      <TabsContent value="features" className="space-y-4 mt-6">
+        <ul className="space-y-2">
+          {features.map((feature, index) => (
+            <li key={index} className="flex items-start gap-2">
+              <div className="w-1.5 h-1.5 bg-accent rounded-full mt-2 flex-shrink-0" />
+              <span className="text-muted-foreground">{feature}</span>
+            </li>
+          ))}
+        </ul>
+
+        {materials.length > 0 && (
           <div className="mt-6">
             <h4 className="font-medium mb-3">Materiales:</h4>
             <ul className="space-y-1">
-              {product.materials.map((material, index) => (
+              {materials.map((material, index) => (
                 <li key={index} className="text-sm text-muted-foreground">
                   • {material}
                 </li>
               ))}
             </ul>
           </div>
-        </TabsContent>
+        )}
+      </TabsContent>
 
-        <TabsContent value="care" className="space-y-4 mt-6">
-          <ul className="space-y-2">
-            {product.careInstructions.map((instruction, index) => (
-              <li key={index} className="flex items-start gap-2">
-                <div className="w-1.5 h-1.5 bg-accent rounded-full mt-2 flex-shrink-0" />
-                <span className="text-muted-foreground">{instruction}</span>
-              </li>
-            ))}
-          </ul>
-        </TabsContent>
-      </Tabs>
-    </div>
+      <TabsContent value="care" className="space-y-4 mt-6">
+        <ul className="space-y-2">
+          {careInstructions.map((instruction, index) => (
+            <li key={index} className="flex items-start gap-2">
+              <div className="w-1.5 h-1.5 bg-accent rounded-full mt-2 flex-shrink-0" />
+              <span className="text-muted-foreground">{instruction}</span>
+            </li>
+          ))}
+        </ul>
+      </TabsContent>
+    </Tabs>
   )
 }

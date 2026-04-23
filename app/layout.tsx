@@ -7,6 +7,7 @@ import "./globals.css"
 import { AppProvider } from "@/contexts/app-context"
 import { Footer } from "@/components/footer/footer"
 import { ToastNotifications } from "@/components/notifications/toast-notifications"
+import { ToastContainer } from "@/components/notifications/toast"
 import { ProductComparison } from "@/components/product/product-comparison"
 
 const inter = Inter({
@@ -70,6 +71,7 @@ function GlobalComponents() {
   return (
     <>
       <ToastNotifications />
+      <ToastContainer />
       <ProductComparison />
     </>
   )

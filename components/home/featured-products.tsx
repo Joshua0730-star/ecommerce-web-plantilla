@@ -3,6 +3,7 @@ import { Heart, ShoppingBag, Star, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
+import { ProductQuickAdd } from "@/components/product/product-quick-add"
 
 interface Product {
   id: string
@@ -103,10 +104,21 @@ function ProductCard({ product }: { product: Product }) {
 
           {/* Quick Add */}
           <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <Button className="w-full" size="sm">
-              <ShoppingBag className="h-4 w-4 mr-2" />
-              Agregar al carrito
-            </Button>
+            <ProductQuickAdd
+              product={{
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                originalPrice: product.originalPrice,
+                stock: 10,
+                image: product.image,
+              }}
+            >
+              <Button className="w-full" size="sm">
+                <ShoppingBag className="h-4 w-4 mr-2" />
+                Agregar al carrito
+              </Button>
+            </ProductQuickAdd>
           </div>
         </div>
 

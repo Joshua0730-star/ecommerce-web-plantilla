@@ -71,6 +71,8 @@ export default function LoginPage() {
   const [isPending, startTransition] = useTransition()
   const redirectPath = getSafeNextPath(searchParams.get("next"))
 
+  const showVerifyTab = pendingEmail !== ""
+
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -124,7 +126,11 @@ export default function LoginPage() {
         return
       }
 
-      router.push(redirectPath)
+      if (redirectPath === "/account" || redirectPath === "/") {
+        router.push(redirectPath)
+      } else {
+        router.push(`/transition?redirect=${encodeURIComponent(redirectPath)}&success=true`)
+      }
     })
   }
 
@@ -174,7 +180,12 @@ export default function LoginPage() {
       }
 
       setSuccess("Correo verificado correctamente. Redirigiendo...")
-      router.push(redirectPath)
+      
+      if (redirectPath === "/account" || redirectPath === "/") {
+        router.push(redirectPath)
+      } else {
+        router.push(`/transition?redirect=${encodeURIComponent(redirectPath)}&success=true`)
+      }
     })
   }
 
@@ -204,10 +215,10 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)}>
-              <TabsList className="grid grid-cols-3">
+              <TabsList className={showVerifyTab ? "grid grid-cols-3" : "grid grid-cols-2"}>
                 <TabsTrigger value="login">Iniciar sesión</TabsTrigger>
                 <TabsTrigger value="register">Crear cuenta</TabsTrigger>
-                <TabsTrigger value="verify">Verificar</TabsTrigger>
+                {showVerifyTab && <TabsTrigger value="verify">Verificar</TabsTrigger>}
               </TabsList>
 
               {error && (
