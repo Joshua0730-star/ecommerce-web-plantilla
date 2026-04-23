@@ -100,7 +100,7 @@ export function NavigationMenu() {
                     <Link
                       href={subItem.href}
                       className={cn(
-                        "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+                        "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-muted hover:text-foreground focus:bg-muted focus:text-foreground",
                       )}
                     >
                       <div className="text-sm font-medium leading-none">{subItem.title}</div>
@@ -115,7 +115,7 @@ export function NavigationMenu() {
 
         <NavigationMenuItem>
           <Link href="/about" legacyBehavior passHref>
-            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-accent transition-colors">
+            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors">
               Nosotros
             </NavigationMenuLink>
           </Link>
@@ -123,7 +123,7 @@ export function NavigationMenu() {
 
         <NavigationMenuItem>
           <Link href="/contact" legacyBehavior passHref>
-            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-accent transition-colors">
+            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors">
               Contacto
             </NavigationMenuLink>
           </Link>

@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -65,30 +67,32 @@ const categories: Category[] = [
 
 function CategoryCard({ category }: { category: Category }) {
   return (
-    <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
-      <CardContent className="p-0">
-        <div className="relative aspect-[4/3] overflow-hidden">
-          <img
-            src={category.image || "/placeholder.svg"}
-            alt={category.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+    <Link href={category.href} className="block">
+      <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
+        <CardContent className="p-0">
+          <div className="relative aspect-[4/3] overflow-hidden">
+            <img
+              src={category.image || "/placeholder.svg"}
+              alt={category.name}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-          <div className="absolute bottom-4 left-4 right-4 text-white">
-            <h3 className="text-xl font-bold mb-1">{category.name}</h3>
-            <p className="text-sm text-white/80 mb-2">{category.description}</p>
-            <div className="text-xs text-white/60">{category.productCount} productos</div>
-          </div>
+            <div className="absolute bottom-4 left-4 right-4 text-white">
+              <h3 className="text-xl font-bold mb-1">{category.name}</h3>
+              <p className="text-sm text-white/80 mb-2">{category.description}</p>
+              <div className="text-xs text-white/60">{category.productCount} productos</div>
+            </div>
 
-          <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <Button size="sm" variant="secondary">
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+            <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+              <Button size="sm" variant="secondary">
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Link>
   )
 }
 
@@ -107,9 +111,7 @@ export function CategoriesSection() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {categories.map((category) => (
-            <Link key={category.id} href={category.href}>
-              <CategoryCard category={category} />
-            </Link>
+            <CategoryCard key={category.id} category={category} />
           ))}
         </div>
       </div>

@@ -151,3 +151,9 @@ export async function getCurrentUserFromCookies() {
     return null
   }
 }
+
+const CART_COOKIE_NAME = "cart_session"
+
+export function getSessionId(headersList: Awaited<ReturnType<typeof headers>>): string | null {
+  return headersList.get(CART_COOKIE_NAME)?.value || null
+}

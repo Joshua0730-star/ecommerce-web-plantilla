@@ -1,26 +1,100 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useWishlist } from "@/contexts/app-context"
+import { toastSuccess, toastError } from "@/components/notifications/toast"
 
 interface WishlistButtonProps {
   productId: string
+  productName?: string
+  productPrice?: number
+  productImage?: string
   className?: string
   size?: "sm" | "md" | "lg"
 }
 
-export function WishlistButton({ productId, className, size = "md" }: WishlistButtonProps) {
+const WISHLIST_STORAGE_KEY = "capsbro_wishlist"
+
+export function WishlistButton({
+  productId,
+  productName,
+  productPrice,
+  productImage,
+  className,
+  size = "md",
+}: WishlistButtonProps) {
+  const { wishlist, toggleWishlist } = useWishlist()
   const [isWishlisted, setIsWishlisted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+
+  useEffect(() => {
+    const inWishlist = wishlist.some((item) => item.id === productId)
+    setIsWishlisted(inWishlist)
+
+    const checkAuth = async () => {
+      try {
+        const res = await fetch("/api/auth/me")
+        setIsAuthenticated(res.ok)
+      } catch {
+        setIsAuthenticated(false)
+      }
+    }
+    checkAuth()
+  }, [productId, wishlist])
 
   const handleToggleWishlist = async () => {
     setIsLoading(true)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    setIsWishlisted(!isWishlisted)
-    setIsLoading(false)
+
+    try {
+      if (isAuthenticated) {
+        const method = isWishlisted ? "DELETE" : "POST"
+        const res = await fetch("/api/wishlist", {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId }),
+        })
+
+        if (!res.ok) {
+          const data = await res.json()
+          throw new Error(data.error)
+        }
+      }
+
+      const product = {
+        id: productId,
+        name: productName || "",
+        price: productPrice || 0,
+        image: productImage || "",
+        rating: 0,
+        reviews: 0,
+        description: "",
+        category: "",
+        features: [],
+        images: [],
+        colors: [],
+        sizes: [],
+      }
+      toggleWishlist(product)
+
+      toastSuccess(
+        isWishlisted ? "Eliminado de favoritos" : "Agregado a favoritos",
+        isWishlisted
+          ? "El producto ha sido eliminado de tu lista de deseos"
+          : "El producto ha sido agregado a tu lista de deseos",
+      )
+    } catch (error) {
+      console.error("Wishlist error:", error)
+      toastError(
+        "Error",
+        error instanceof Error ? error.message : "No se pudo actualizar la lista de deseos",
+      )
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const sizeClasses = {
@@ -50,7 +124,10 @@ export function WishlistButton({ productId, className, size = "md" }: WishlistBu
       onClick={handleToggleWishlist}
       disabled={isLoading}
     >
-      <Heart size={iconSizes[size]} className={cn("transition-all duration-200", isWishlisted ? "fill-current" : "")} />
+      <Heart
+        size={iconSizes[size]}
+        className={cn("transition-all duration-200", isWishlisted ? "fill-current" : "")}
+      />
     </Button>
   )
 }

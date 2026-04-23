@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import { Heart, ShoppingBag, Star, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -42,62 +44,54 @@ function ProductCard({ product }: { product: Product }) {
 
   return (
     <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
-      <CardContent className="p-0">
-        <div className="relative aspect-square overflow-hidden">
-          <Link href={`/products/${product.id}`}>
+      <CardContent className="p-0 relative">
+        <Link href={`/products/${product.id}`}>
+          <div className="relative aspect-square overflow-hidden">
             <img
               src={product.image || "/placeholder.svg"}
               alt={product.name}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
-          </Link>
-
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
-            {product.isNew && (
-              <Badge variant="default" className="bg-accent text-accent-foreground">
-                Nuevo
-              </Badge>
-            )}
-            {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
-            {product.isBestseller && (
-              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
-                Bestseller
-              </Badge>
-            )}
-            {product.originalPrice && <Badge variant="secondary">-{getDiscountPercentage()}%</Badge>}
           </div>
+        </Link>
 
-          {/* Actions */}
-          <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-              <Heart className="h-4 w-4" />
+        <div className="absolute top-3 left-3 flex flex-col gap-2">
+          {product.isNew && (
+            <Badge variant="default" className="bg-accent text-accent-foreground">
+              Nuevo
+            </Badge>
+          )}
+          {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
+          {product.isBestseller && (
+            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+              Bestseller
+            </Badge>
+          )}
+          {product.originalPrice && <Badge variant="secondary">-{getDiscountPercentage()}%</Badge>}
+        </div>
+
+        <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
+            <Heart className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <ProductQuickAdd
+            product={{
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              originalPrice: product.originalPrice,
+              stock: 10,
+              image: product.image,
+            }}
+          >
+            <Button className="w-full" size="sm">
+              <ShoppingBag className="h-4 w-4 mr-2" />
+              Agregar al carrito
             </Button>
-            <Button size="sm" variant="secondary" className="h-8 w-8 p-0" asChild>
-              <Link href={`/products/${product.id}`}>
-                <Eye className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-
-          {/* Quick Add */}
-          <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <ProductQuickAdd
-              product={{
-                id: product.id,
-                name: product.name,
-                price: product.price,
-                originalPrice: product.originalPrice,
-                stock: 10,
-                image: product.image,
-              }}
-            >
-              <Button className="w-full" size="sm">
-                <ShoppingBag className="h-4 w-4 mr-2" />
-                Agregar al carrito
-              </Button>
-            </ProductQuickAdd>
-          </div>
+          </ProductQuickAdd>
         </div>
 
         <div className="p-4 space-y-3">

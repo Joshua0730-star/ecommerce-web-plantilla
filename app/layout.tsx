@@ -9,6 +9,7 @@ import { Footer } from "@/components/footer/footer"
 import { ToastNotifications } from "@/components/notifications/toast-notifications"
 import { ToastContainer } from "@/components/notifications/toast"
 import { ProductComparison } from "@/components/product/product-comparison"
+import { PageTransition } from "@/components/ui/page-transition"
 
 const inter = Inter({
   subsets: ["latin"],
@@ -84,10 +85,21 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${inter.variable} ${playfair.variable}`}>
+      <head>
+        <style dangerouslySetInnerHTML={{__html: `
+          @keyframes pageFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .page-content {
+            animation: pageFadeIn 0.25s ease-out forwards;
+          }
+        `}} />
+      </head>
       <body className="font-sans antialiased">
         <AppProvider>
           <div className="min-h-screen flex flex-col">
-            <main className="flex-1">
+            <main className="flex-1 page-content">
               <Suspense fallback={null}>{children}</Suspense>
             </main>
             <Footer />

@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import { Heart, ShoppingBag, Star, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -71,78 +73,77 @@ function ProductCard({ product }: { product: Product }) {
   }
 
   return (
-    <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
+    <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift relative">
+      <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+        <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
+          <Heart className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+        <ProductQuickAdd
+          product={{
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            originalPrice: product.originalPrice,
+            stock: 10,
+            image: product.image,
+          }}
+        >
+          <Button className="w-full" size="sm">
+            <ShoppingBag className="h-4 w-4 mr-2" />
+            Agregar al carrito
+          </Button>
+        </ProductQuickAdd>
+      </div>
+
       <CardContent className="p-0">
-        <div className="relative aspect-square overflow-hidden">
-          <img
-            src={product.image || "/placeholder.svg"}
-            alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+        <Link href={`/products/${product.id}`} className="block">
+          <div className="relative aspect-square overflow-hidden">
+            <img
+              src={product.image || "/placeholder.svg"}
+              alt={product.name}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
 
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
-            {product.isNew && (
-              <Badge variant="default" className="bg-accent text-accent-foreground">
-                Nuevo
-              </Badge>
-            )}
-            {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
-            {product.originalPrice && (
-              <Badge variant="secondary">
-                -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
-              </Badge>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-              <Heart className="h-4 w-4" />
-            </Button>
-          </div>
-
-          {/* Quick Add */}
-          <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <ProductQuickAdd
-              product={{
-                id: product.id,
-                name: product.name,
-                price: product.price,
-                originalPrice: product.originalPrice,
-                stock: 10,
-                image: product.image,
-              }}
-            >
-              <Button className="w-full" size="sm">
-                <ShoppingBag className="h-4 w-4 mr-2" />
-                Agregar al carrito
-              </Button>
-            </ProductQuickAdd>
-          </div>
-        </div>
-
-        <div className="p-4 space-y-3">
-          <div>
-            <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
-            <h3 className="font-medium text-foreground group-hover:text-accent transition-colors">{product.name}</h3>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-              <span className="text-sm font-medium">{product.rating}</span>
+            <div className="absolute top-3 left-3 flex flex-col gap-2">
+              {product.isNew && (
+                <Badge variant="default" className="bg-accent text-accent-foreground">
+                  Nuevo
+                </Badge>
+              )}
+              {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
+              {product.originalPrice && (
+                <Badge variant="secondary">
+                  -{Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                </Badge>
+              )}
             </div>
-            <span className="text-xs text-muted-foreground">({product.reviews})</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-lg font-bold text-foreground">{formatPrice(product.price)}</span>
-            {product.originalPrice && (
-              <span className="text-sm text-muted-foreground line-through">{formatPrice(product.originalPrice)}</span>
-            )}
+          <div className="p-4 space-y-3">
+            <div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
+              <h3 className="font-medium text-foreground group-hover:text-accent transition-colors">{product.name}</h3>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                <span className="text-sm font-medium">{product.rating}</span>
+              </div>
+              <span className="text-xs text-muted-foreground">({product.reviews})</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-bold text-foreground">{formatPrice(product.price)}</span>
+              {product.originalPrice && (
+                <span className="text-sm text-muted-foreground line-through">{formatPrice(product.originalPrice)}</span>
+              )}
+            </div>
           </div>
-        </div>
+        </Link>
       </CardContent>
     </Card>
   )
@@ -157,10 +158,10 @@ export function FeaturedProducts() {
             Productos destacados
           </Badge>
           <h2 className="text-4xl lg:text-5xl font-bold tracking-tight">
-            Lo más <span className="font-serif italic text-accent">exclusivo</span>
+            Lo mas <span className="font-serif italic text-accent">exclusivo</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Descubre nuestra selección curada de gorras premium que están marcando tendencia
+            Descubre nuestra seleccion curada de gorras premium que estan marcando tendencia
           </p>
         </div>
 
@@ -173,7 +174,7 @@ export function FeaturedProducts() {
         <div className="text-center">
           <Button variant="outline" size="lg" asChild>
             <Link href="/collections">
-              Ver toda la colección
+              Ver toda la coleccion
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>

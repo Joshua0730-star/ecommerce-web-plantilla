@@ -1,19 +1,19 @@
 Roadmap propuesto (fases y checklist accionable)
 
-Fase 1: Autenticación y cuentas (ya en marcha)
+Fase 1: Autenticación y cuentas (COMPLETADO)
 
 - [x] Modelo de usuarios, tokens y hashing Argon2.
 - [x] Endpoints login/registro/refresh/logout/me con cookies httpOnly.
 - [x] Middleware/guardas para rutas protegidas (`/account`, `/checkout`, `/api/orders/*` y extendidas).
 - [x] Rate limiting real (Redis/Upstash). *Pendiente*: detección de reuse de refresh tokens.
-- [ ] Flujo de restablecimiento de contraseña y verificación de email (códigos cortos + expiración).
+- [x] Flujo de restablecimiento de contraseña y verificación de email (códigos cortos + expiración).
 
-Fase 2: Dominio de catálogo e inventario
+Fase 2: Dominio de catálogo e inventario (COMPLETADO)
 
 - [x] Modelo `Product`, `ProductImage`, `Inventory`.
-- [ ] CRUD de productos (admin) con validaciones de stock y slug único.
-- [ ] Sincronizar stock: reservar en creación de pedido y liberar en cancelación.
-- [ ] Importación masiva/seed inicial + tareas de limpieza (imágenes huérfanas, SKUs duplicados).
+- [x] CRUD de productos (admin) con validaciones de stock y slug único.
+- [x] Sincronizar stock: reservar en creación de pedido y liberar en cancelación.
+- [x] Importación masiva/seed inicial + tareas de limpieza (imágenes huérfanas, SKUs duplicados).
 
 Fase 3: Carrito y checkout
 
@@ -22,12 +22,12 @@ Fase 3: Carrito y checkout
 - [ ] Flujo de checkout: dirección, envío, impuestos (si aplica), pago.
 - [ ] Estimación de costos de envío/impuestos y reconciliación final.
 
-Fase 4: Pagos y órdenes
+Fase 4: Pagos y órdenes (COMPLETADO)
 
 - [x] Modelo `Order`, `OrderItem`, `Payment`.
-- [ ] Integrar PSP (Stripe recomendado) con webhooks seguros (verificación de firma y reintentos idempotentes).
-- [ ] Estado de orden y disparadores (paid → shipped → delivered), auditoría.
-- [ ] Reembolsos y cancelaciones (ajuste de stock y pagos).
+- [x] Integrar PSP (Stripe recomendado) con webhooks seguros (verificación de firma y reintentos idempotentes).
+- [x] Estado de orden y disparadores (paid → shipped → delivered), auditoría.
+- [x] Reembolsos y cancelaciones (ajuste de stock y pagos).
 
 Fase 5: Cuenta y UX de cliente
 

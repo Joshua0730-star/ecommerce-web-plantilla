@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { X, ShoppingBag, ArrowRight, Check } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { X, ShoppingBag, ArrowRight, Check, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import Link from "next/link"
@@ -24,7 +25,9 @@ interface MiniCartProps {
 }
 
 export function MiniCart({ open, onOpenChange, item }: MiniCartProps) {
+  const router = useRouter()
   const [isExiting, setIsExiting] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -44,9 +47,32 @@ export function MiniCart({ open, onOpenChange, item }: MiniCartProps) {
     handleClose()
   }
 
-  const handleCheckout = () => {
-    handleClose()
-    window.location.href = "/checkout"
+  const handleCheckout = async () => {
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/auth/check-auth")
+
+      if (!response.ok) {
+        router.push("/login?redirect=/checkout")
+        return
+      }
+
+      const data = await response.json()
+
+      if (!data.authenticated) {
+        router.push("/login?redirect=/checkout")
+        return
+      }
+
+      handleClose()
+      router.push("/checkout")
+    } catch (error) {
+      console.error("Auth check error:", error)
+      handleClose()
+      router.push("/login?redirect=/checkout")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const formatPrice = (price: number) => {
@@ -98,9 +124,15 @@ export function MiniCart({ open, onOpenChange, item }: MiniCartProps) {
             <Button variant="outline" className="flex-1" onClick={handleContinue}>
               Continuar comprando
             </Button>
-            <Button className="flex-1" onClick={handleCheckout}>
-              <span>Ir al carrito</span>
-              <ArrowRight className="ml-2 h-4 w-4" />
+            <Button className="flex-1" onClick={handleCheckout} disabled={isLoading}>
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <span>Ir al carrito</span>
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
             </Button>
           </div>
           <Button variant="ghost" className="w-full" onClick={handleClose}>
