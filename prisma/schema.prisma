@@ -11,19 +11,20 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  name          String
-  email         String         @unique @db.Citext
-  passwordHash  String
-  emailVerifiedAt DateTime?
-  lastLoginAt   DateTime?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  refreshTokens RefreshToken[]
-  addresses     Address[]
-  orders        Order[]
-  auditLogs     AuditLog[]
+  id                String           @id @default(uuid())
+  name              String
+  email             String           @unique @db.Citext
+  passwordHash      String
+  emailVerifiedAt   DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  refreshTokens     RefreshToken[]
+  addresses         Address[]
+  orders            Order[]
+  auditLogs         AuditLog[]
   verificationCodes VerificationCode[]
+  carts             Cart[]
 }
 
 model RefreshToken {
@@ -37,6 +38,7 @@ model RefreshToken {
   createdAt   DateTime  @default(now())
 
   @@index([userId, revokedAt], map: "idx_refreshtoken_user_revoked")
+  @@map("RefreshToken")
 }
 
 model Product {
@@ -53,6 +55,7 @@ model Product {
   images      ProductImage[]
   inventory   Inventory?
   orderItems  OrderItem[]
+  cartItems   CartItem[]
 
   @@index([isActive, createdAt], map: "idx_product_active_created")
   @@index([price], map: "idx_product_price")
@@ -160,18 +163,49 @@ model AuditLog {
   @@index([userId, createdAt], map: "idx_audit_user_created")
 }
 
+model Cart {
+  id           String      @id @default(uuid())
+  sessionId    String?     @unique // Para usuarios no logueados (cookie)
+  user         User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String?
+  status       CartStatus  @default(ACTIVE)
+  expiresAt    DateTime    // TTL para limpieza automática
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        CartItem[]
+
+  @@index([userId, status], map: "idx_cart_user_status")
+  @@index([expiresAt], map: "idx_cart_expires")
+}
+
+model CartItem {
+  id           String   @id @default(uuid())
+  cart         Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId       String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productId    String
+  quantity     Int
+  selectedColor String
+  selectedSize  String
+  addedAt      DateTime @default(now())
+
+  @@unique([cartId, productId, selectedColor, selectedSize], map: "idx_cart_item_unique")
+  @@index([cartId], map: "idx_cartitem_cart")
+}
+
 model VerificationCode {
-  id        String                @id @default(uuid())
-  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-  codeHash  String
-  purpose   VerificationPurpose
-  expiresAt DateTime
-  consumedAt DateTime?
-  createdAt DateTime              @default(now())
+  id          String                @id @default(dbgenerated("gen_random_uuid()"))
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  codeHash    String
+  purpose     VerificationPurpose
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime              @default(now())
 
   @@index([userId, purpose, expiresAt], map: "VerificationCode_user_purpose_exp_idx")
   @@index([userId, codeHash], map: "VerificationCode_user_code_idx")
+  @@map("VerificationCode")
 }
 
 enum VerificationPurpose {
@@ -204,4 +238,10 @@ enum AuditAction {
   LOGIN_FAILED
   ORDER_CREATED
   ORDER_CANCELLED
+}
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED // Convertido a Order
+  ABANDONED
 }

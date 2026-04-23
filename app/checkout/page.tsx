@@ -1,87 +1,29 @@
-"use client"
-
-import { useState } from "react"
+import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Lock } from "lucide-react"
-import { CheckoutForm } from "@/components/checkout/checkout-form"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { useCart } from "@/contexts/app-context"
-import { useRouter } from "next/navigation"
+import { getCartItems, getCartSessionId, checkoutAuthCheck } from "@/app/actions/cart"
 
-export default function CheckoutPage() {
-  const [isLoading, setIsLoading] = useState(false)
-  const { cart, cartTotal, clearCart } = useCart()
-  const router = useRouter()
+export default async function CheckoutPage() {
+  let items = await getCartItems()
+  const sessionId = await getCartSessionId()
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(price)
+  if (items.length === 0) {
+    redirect("/cart")
   }
 
-  const subtotal = cartTotal
+  await checkoutAuthCheck()
+
+  const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0)
   const shipping = subtotal >= 50000 ? 0 : 8000
   const tax = Math.round(subtotal * 0.19)
   const total = subtotal + shipping + tax
 
-  const handleSubmit = async (formData: any) => {
-    setIsLoading(true)
-
-    try {
-      console.log("Processing checkout:", {
-        ...formData,
-        items: cart,
-        totals: { subtotal, shipping, tax, total },
-      })
-
-      // Simular validación de datos
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-
-      // Guardar datos del pedido en sessionStorage para la página de pago
-      sessionStorage.setItem(
-        "orderData",
-        JSON.stringify({
-          formData,
-          items: cart,
-          totals: { subtotal, shipping, tax, total },
-        }),
-      )
-
-      // Redirigir a página de pago
-      router.push("/payment")
-    } catch (error) {
-      console.error("Error processing checkout:", error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  if (cart.length === 0) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="container mx-auto px-4 py-20">
-          <div className="text-center space-y-6">
-            <h1 className="text-2xl font-bold mb-2">No hay productos para procesar</h1>
-            <p className="text-muted-foreground">
-              Tu carrito está vacío. Agrega algunos productos antes de proceder al checkout.
-            </p>
-            <Button asChild size="lg">
-              <Link href="/collections">Explorar productos</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
-        {/* Breadcrumb */}
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
           <Link href="/" className="hover:text-accent">
             Inicio
@@ -94,7 +36,6 @@ export default function CheckoutPage() {
           <span className="text-foreground">Checkout</span>
         </nav>
 
-        {/* Back Button */}
         <Button variant="ghost" asChild className="mb-6">
           <Link href="/cart">
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -102,7 +43,6 @@ export default function CheckoutPage() {
           </Link>
         </Button>
 
-        {/* Page Title */}
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Lock className="h-5 w-5 text-accent" />
@@ -114,12 +54,15 @@ export default function CheckoutPage() {
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* Checkout Form */}
           <div className="lg:col-span-2">
-            <CheckoutForm onSubmit={handleSubmit} isLoading={isLoading} />
+            <div className="bg-card border border-border rounded-lg p-6">
+              <h2 className="text-lg font-semibold mb-4">Información de envío</h2>
+              <p className="text-muted-foreground">
+                Por favor completa tu información de envío para continuar con el pedido.
+              </p>
+            </div>
           </div>
 
-          {/* Order Summary */}
           <div className="lg:col-span-1">
             <div className="sticky top-8">
               <Card>
@@ -127,11 +70,10 @@ export default function CheckoutPage() {
                   <CardTitle>Resumen del pedido</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Order Items */}
                   <div className="space-y-3">
-                    {cart.map((item) => (
+                    {items.map((item) => (
                       <div
-                        key={`${item.id}-${item.selectedColor}-${item.selectedSize}`}
+                        key={`${item.productId}-${item.selectedColor}-${item.selectedSize}`}
                         className="flex items-center gap-3"
                       >
                         <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex-shrink-0">
@@ -147,31 +89,62 @@ export default function CheckoutPage() {
                             {item.selectedColor} • {item.selectedSize} • Cantidad: {item.quantity}
                           </p>
                         </div>
-                        <div className="text-sm font-medium">{formatPrice(item.price * item.quantity)}</div>
+                        <div className="text-sm font-medium">
+                          {new Intl.NumberFormat("es-CO", {
+                            style: "currency",
+                            currency: "COP",
+                            minimumFractionDigits: 0,
+                          }).format(item.price * item.quantity)}
+                        </div>
                       </div>
                     ))}
                   </div>
 
                   <Separator />
 
-                  {/* Totals */}
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span>{formatPrice(subtotal)}</span>
+                      <span>
+                        {new Intl.NumberFormat("es-CO", {
+                          style: "currency",
+                          currency: "COP",
+                          minimumFractionDigits: 0,
+                        }).format(subtotal)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Envío</span>
-                      <span>{shipping === 0 ? "Gratis" : formatPrice(shipping)}</span>
+                      <span>
+                        {shipping === 0
+                          ? "Gratis"
+                          : new Intl.NumberFormat("es-CO", {
+                              style: "currency",
+                              currency: "COP",
+                              minimumFractionDigits: 0,
+                            }).format(shipping)}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">IVA</span>
-                      <span>{formatPrice(tax)}</span>
+                      <span>
+                        {new Intl.NumberFormat("es-CO", {
+                          style: "currency",
+                          currency: "COP",
+                          minimumFractionDigits: 0,
+                        }).format(tax)}
+                      </span>
                     </div>
                     <Separator />
                     <div className="flex justify-between text-lg font-bold">
                       <span>Total</span>
-                      <span>{formatPrice(total)}</span>
+                      <span>
+                        {new Intl.NumberFormat("es-CO", {
+                          style: "currency",
+                          currency: "COP",
+                          minimumFractionDigits: 0,
+                        }).format(total)}
+                      </span>
                     </div>
                   </div>
                 </CardContent>

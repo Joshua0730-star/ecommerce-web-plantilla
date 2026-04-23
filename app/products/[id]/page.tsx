@@ -1,11 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Header } from "@/components/header/header"
 import { ProductGallery } from "@/components/product/product-gallery"
 import { ProductOptions } from "@/components/product/product-options"
 import { ProductInfo } from "@/components/product/product-info"
+import { ProductQuickAdd } from "@/components/product/product-quick-add"
 import { FeaturedProducts } from "@/components/home/featured-products"
+import { toastSuccess, toastError, toastWarning } from "@/components/notifications/toast"
 
 // Mock product data - En una aplicación real, esto vendría de una API
 const mockProduct = {
@@ -78,29 +81,52 @@ const mockProduct = {
 }
 
 export default function ProductPage({ params }: { params: { id: string } }) {
+  const router = useRouter()
   const [selectedColor, setSelectedColor] = useState("")
   const [selectedSize, setSelectedSize] = useState("")
   const [quantity, setQuantity] = useState(1)
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false)
 
-  const handleAddToCart = () => {
-    if (!selectedColor || !selectedSize) {
-      alert("Por favor selecciona color y talla")
+  const handleAddToCart = async () => {
+    if (mockProduct.colors.length > 0 && !selectedColor) {
+      setIsQuickAddOpen(true)
+      toastWarning("Selecciona una opción", "Por favor selecciona el color del producto")
+      return
+    }
+    if (mockProduct.sizes.length > 0 && !selectedSize) {
+      setIsQuickAddOpen(true)
+      toastWarning("Selecciona una opción", "Por favor selecciona la talla del producto")
       return
     }
 
-    // Aquí iría la lógica para agregar al carrito
-    console.log("Agregando al carrito:", {
-      productId: mockProduct.id,
-      color: selectedColor,
-      size: selectedSize,
-      quantity,
-    })
+    try {
+      const { addToCart } = await import("@/app/actions/cart")
+      await addToCart({
+        productId: mockProduct.id,
+        name: mockProduct.name,
+        price: mockProduct.price,
+        originalPrice: mockProduct.originalPrice,
+        image: mockProduct.images[0]?.url || "",
+        selectedColor: selectedColor || "default",
+        selectedSize: selectedSize || "default",
+        quantity,
+        stock: mockProduct.stock,
+      })
+      toastSuccess(
+        "Producto agregado",
+        `${mockProduct.name} (${selectedColor || "default"} - ${selectedSize || "default"}) se agregó al carrito`,
+      )
+    } catch (error) {
+      console.error("Error adding to cart:", error)
+      toastError("Error al agregar", "No se pudo agregar el producto al carrito. Intenta de nuevo.")
+    }
+  }
 
-    alert("Producto agregado al carrito!")
+  const handleQuickAddAdded = () => {
+    router.refresh()
   }
 
   const handleAddToWishlist = () => {
-    // Aquí iría la lógica para agregar a favoritos
     console.log("Agregando a favoritos:", mockProduct.id)
   }
 
@@ -150,16 +176,24 @@ export default function ProductPage({ params }: { params: { id: string } }) {
           </div>
         </div>
 
-        {/* Related Products */}
-        <div className="border-t border-border pt-20">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold tracking-tight mb-4">
-              También te puede <span className="font-serif italic text-accent">interesar</span>
-            </h2>
-            <p className="text-xl text-muted-foreground">Productos similares que complementan tu estilo</p>
-          </div>
-          <FeaturedProducts />
-        </div>
+        <ProductQuickAdd
+          product={{
+            id: mockProduct.id,
+            name: mockProduct.name,
+            price: mockProduct.price,
+            originalPrice: mockProduct.originalPrice,
+            stock: mockProduct.stock,
+            images: mockProduct.images,
+            colors: mockProduct.colors,
+            sizes: mockProduct.sizes,
+          }}
+          initialColor={selectedColor}
+          initialSize={selectedSize}
+          initialQuantity={quantity}
+          open={isQuickAddOpen}
+          onOpenChange={setIsQuickAddOpen}
+          onAdded={handleQuickAddAdded}
+        />
       </div>
     </div>
   )
