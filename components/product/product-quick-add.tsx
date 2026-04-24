@@ -117,9 +117,12 @@ export function ProductQuickAdd({
   const colors = product.colors || []
   const sizes = product.sizes || []
 
+  const hasColors = colors.length > 0
+  const hasSizes = sizes.length > 0
+
   const canAdd =
-    (colors.length === 0 || selectedColor) &&
-    (sizes.length === 0 || selectedSize) &&
+    (!hasColors || selectedColor) &&
+    (!hasSizes || selectedSize) &&
     product.stock > 0
 
   const handleAddToCart = async () => {
