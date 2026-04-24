@@ -10,17 +10,18 @@ import { ProductQuickAdd } from "@/components/product/product-quick-add"
 interface Product {
   id: string
   name: string
-  slug: string
+  slug?: string
   price: number
   originalPrice: number | null
   category: string | null
   colors: string[]
   sizes: string[]
-  isNew: boolean
-  isLimited: boolean
-  isBestseller: boolean
-  stock: number
-  images: { id: string; url: string; alt: string | null; sortOrder: number }[]
+  isNew?: boolean
+  isLimited?: boolean
+  isBestseller?: boolean
+  stock?: number
+  image?: string
+  images?: { id: string; url: string; alt: string | null; sortOrder: number }[]
 }
 
 interface ProductGridProps {
@@ -39,16 +40,27 @@ function ProductCard({ product }: { product: Product }) {
   }
 
   const getDiscountPercentage = () => {
-    if (!product.originalPrice) return 0
+    if (!product.originalPrice || product.originalPrice <= product.price) return 0
     return Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
   }
 
-  const mainImage = product.images[0]?.url || "/placeholder.svg"
+  const getMainImage = () => {
+    if (product.images && product.images.length > 0) {
+      return product.images[0].url
+    }
+    if (product.image) {
+      return product.image
+    }
+    return "/placeholder.svg"
+  }
+
+  const mainImage = getMainImage()
+  const productStock = product.stock ?? 0
 
   return (
     <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
       <CardContent className="p-0 relative">
-        <Link href={`/products/${product.slug}`}>
+        <Link href={`/products/${product.slug || product.id}`}>
           <div className="relative aspect-square overflow-hidden">
             <img
               src={mainImage}
@@ -86,7 +98,7 @@ function ProductCard({ product }: { product: Product }) {
               name: product.name,
               price: product.price,
               originalPrice: product.originalPrice,
-              stock: product.stock,
+              stock: productStock,
               image: mainImage,
             }}
           >
@@ -97,14 +109,12 @@ function ProductCard({ product }: { product: Product }) {
           </ProductQuickAdd>
         </div>
 
-        <div className="p-4 space-y-3">
+<div className="p-4 space-y-3">
           <div>
             <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
-            <Link href={`/products/${product.slug}`}>
-              <h3 className="font-medium text-foreground group-hover:text-accent transition-colors line-clamp-2">
-                {product.name}
-              </h3>
-            </Link>
+            <h3 className="font-medium text-foreground group-hover:text-accent transition-colors line-clamp-2">
+              {product.name}
+            </h3>
           </div>
 
           <div className="flex items-center justify-between">
