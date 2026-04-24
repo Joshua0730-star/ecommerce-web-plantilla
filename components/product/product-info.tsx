@@ -8,12 +8,12 @@ import { StockIndicator } from "./product-display"
 import type { ProductBasic } from "@/types"
 
 export interface ProductDetail extends ProductBasic {
-  rating: number
-  reviews: number
-  description: string
-  features: string[]
-  materials: string[]
-  careInstructions: string[]
+  rating?: number
+  reviews?: number
+  description?: string | null
+  features?: string[]
+  materials?: string[]
+  careInstructions?: string[]
 }
 
 interface ProductInfoProps {
@@ -35,7 +35,7 @@ export function ProductInfo({
   onAddToCart,
   onAddToWishlist,
 }: ProductInfoProps) {
-  const canAddToCart = selectedColor && selectedSize && product.stock > 0
+  const canAddToCart = product.stock > 0
 
   return (
     <div className="space-y-6">
@@ -51,20 +51,24 @@ export function ProductInfo({
 
         <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Star
-                key={i}
-                className={`h-4 w-4 ${
-                  i < Math.floor(product.rating) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
-                }`}
-              />
-            ))}
-            <span className="text-sm font-medium ml-1">{product.rating}</span>
+        {product.rating && (
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`h-4 w-4 ${
+                    i < Math.floor(product.rating || 0) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+                  }`}
+                />
+              ))}
+              <span className="text-sm font-medium ml-1">{product.rating}</span>
+            </div>
+            {product.reviews !== undefined && (
+              <span className="text-sm text-muted-foreground">({product.reviews} reseñas)</span>
+            )}
           </div>
-          <span className="text-sm text-muted-foreground">({product.reviews} reseñas)</span>
-        </div>
+        )}
       </div>
 
       <ProductPriceDisplay
