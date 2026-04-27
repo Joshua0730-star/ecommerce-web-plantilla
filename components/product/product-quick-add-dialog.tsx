@@ -115,9 +115,19 @@ export function ProductQuickAddDialogContent({
   const colors = product.colors || []
   const sizes = product.sizes || []
 
+  const colorOptions = colors.map((c: any) => {
+    if (typeof c === "string") return { id: c, name: c, available: true }
+    return { id: c.id, name: c.name, available: c.available ?? true }
+  })
+
+  const sizeOptions = sizes.map((s: any) => {
+    if (typeof s === "string") return { id: s, name: s, available: true }
+    return { id: s.id, name: s.name, available: s.available ?? true }
+  })
+
   const canAdd =
-    (colors.length === 0 || selectedColor) &&
-    (sizes.length === 0 || selectedSize) &&
+    (colorOptions.length === 0 || selectedColor) &&
+    (sizeOptions.length === 0 || selectedSize) &&
     product.stock > 0
 
   const handleAddToCart = async () => {
@@ -185,14 +195,14 @@ export function ProductQuickAddDialogContent({
       </div>
 
       <ProductOptionSelector
-        options={colors.map(c => ({ id: c.id, name: c.name, available: c.available }))}
+        options={colorOptions}
         selected={selectedColor}
         onSelect={setSelectedColor}
         label="Color"
       />
 
       <ProductOptionSelector
-        options={sizes.map(s => ({ id: s.id, name: s.name, available: s.available }))}
+        options={sizeOptions}
         selected={selectedSize}
         onSelect={setSelectedSize}
         label="Talla"

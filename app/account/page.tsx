@@ -8,10 +8,18 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 type CurrentUser = {
-  id: string
   email: string
   name: string
   lastLoginAt?: string | null
+}
+
+type Order = {
+  id: string
+  status: string
+  total: number
+  currency: string
+  placedAt: string
+  items: { id: string; productId: string; productName: string; productImage: string | null; quantity: number; unitPrice: number; subtotal: number }[]
 }
 
 function formatDate(value?: string | null) {
@@ -19,9 +27,29 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short" }).format(new Date(value))
 }
 
+function formatPrice(price: number) {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0,
+  }).format(price)
+}
+
+function getStatusLabel(status: string) {
+  const labels: Record<string, { text: string; color: string }> = {
+    PENDING: { text: "Pendiente", color: "text-yellow-600" },
+    PAID: { text: "Pagado", color: "text-blue-600" },
+    SHIPPED: { text: "En tránsito", color: "text-blue-600" },
+    DELIVERED: { text: "Entregado", color: "text-green-600" },
+    CANCELLED: { text: "Cancelado", color: "text-red-600" },
+  }
+  return labels[status] || { text: status, color: "text-gray-600" }
+}
+
 export default function AccountPage() {
   const router = useRouter()
   const [user, setUser] = useState<CurrentUser | null>(null)
+  const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -29,17 +57,23 @@ export default function AccountPage() {
   useEffect(() => {
     let mounted = true
 
-    const loadCurrentUser = async () => {
+    const loadData = async () => {
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" })
-        const data = await res.json().catch(() => ({}))
+        const [userRes, ordersRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/orders?limit=5", { cache: "no-store" }),
+        ])
 
-        if (!res.ok || !data?.user) {
-          throw new Error(data?.error ?? "No se pudo cargar la sesión")
+        const userData = await userRes.json().catch(() => ({}))
+        const ordersData = await ordersRes.json().catch(() => ({ orders: [] }))
+
+        if (!userRes.ok || !userData?.user) {
+          throw new Error(userData?.error ?? "No se pudo cargar la sesión")
         }
 
         if (mounted) {
-          setUser(data.user)
+          setUser(userData.user)
+          setOrders(ordersData.orders || [])
           setError(null)
         }
       } catch (fetchError: any) {
@@ -51,7 +85,7 @@ export default function AccountPage() {
       }
     }
 
-    loadCurrentUser()
+    loadData()
 
     return () => {
       mounted = false
@@ -133,10 +167,6 @@ export default function AccountPage() {
                       <p className="font-medium">{user?.email ?? "No disponible"}</p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-muted-foreground">ID de cliente</label>
-                      <p className="font-medium">{user?.id ?? "No disponible"}</p>
-                    </div>
-                    <div>
                       <label className="text-sm font-medium text-muted-foreground">Último acceso</label>
                       <p className="font-medium">{formatDate(user?.lastLoginAt)}</p>
                     </div>
@@ -151,28 +181,49 @@ export default function AccountPage() {
                 <CardTitle>Pedidos recientes</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <p className="font-medium">#CB-123456</p>
-                      <p className="text-sm text-muted-foreground">2 productos • $179.800</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-green-600">Entregado</p>
-                      <p className="text-sm text-muted-foreground">15 Feb 2024</p>
-                    </div>
+                {loading ? (
+                  <div className="space-y-4">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div className="space-y-2">
+                          <div className="h-4 bg-muted animate-pulse rounded w-24" />
+                          <div className="h-3 bg-muted animate-pulse rounded w-32" />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="h-4 bg-muted animate-pulse rounded w-16" />
+                          <div className="h-3 bg-muted animate-pulse rounded w-20" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <p className="font-medium">#CB-123455</p>
-                      <p className="text-sm text-muted-foreground">1 producto • $89.900</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-blue-600">En tránsito</p>
-                      <p className="text-sm text-muted-foreground">20 Feb 2024</p>
-                    </div>
+                ) : orders.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground mb-4">Aún no tienes pedidos</p>
+                    <Button asChild variant="outline">
+                      <Link href="/collections">Ver colecciones</Link>
+                    </Button>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-4">
+                    {orders.map((order) => (
+                      <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <p className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {order.items.length} productos • {formatPrice(order.total)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className={`text-sm font-medium ${getStatusLabel(order.status).color}`}>
+                            {getStatusLabel(order.status).text}
+                          </p>
+                          <p className="text-sm text-muted-foreground">{formatDate(order.placedAt)}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <Button asChild variant="outline" className="w-full mt-4 bg-transparent">
                   <Link href="/account/orders">Ver todos los pedidos</Link>
                 </Button>

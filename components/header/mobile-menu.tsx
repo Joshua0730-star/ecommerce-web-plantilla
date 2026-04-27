@@ -1,11 +1,15 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import Link from "next/link"
-import { Menu, X, ChevronDown } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useState } from "react";
+import Link from "next/link";
+import { Menu, X, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 const mobileMenuItems = [
   {
@@ -34,10 +38,10 @@ const mobileMenuItems = [
       { title: "Últimas Piezas", href: "/outlet/last-pieces" },
     ],
   },
-]
+];
 
 export function MobileMenu() {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -47,12 +51,16 @@ export function MobileMenu() {
           <span className="sr-only">Abrir menú</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 p-0">
+      <SheetContent side="left" className="w-80 p-0" closeButton={false}>
         <div className="flex flex-col h-full">
-          <div className="flex items-center justify-between p-6 border-b border-border">
+          <div className="flex items-center justify-between p-4 border-b border-border">
             <span className="text-lg font-semibold">Menú</span>
-            <Button variant="ghost" size="sm" onClick={() => setIsOpen(false)} className="h-8 w-8 p-0">
-              <X className="h-4 w-4" />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsOpen(false)}
+            >
+              <X className="h-5 w-5" />
             </Button>
           </div>
 
@@ -101,7 +109,11 @@ export function MobileMenu() {
               <Button className="w-full" onClick={() => setIsOpen(false)}>
                 Mi Cuenta
               </Button>
-              <Button variant="outline" className="w-full bg-transparent" onClick={() => setIsOpen(false)}>
+              <Button
+                variant="outline"
+                className="w-full bg-transparent"
+                onClick={() => setIsOpen(false)}
+              >
                 Ayuda
               </Button>
             </div>
@@ -109,5 +121,5 @@ export function MobileMenu() {
         </div>
       </SheetContent>
     </Sheet>
-  )
+  );
 }
