@@ -10,67 +10,16 @@ import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
-interface FilterOption {
+export interface FilterOption {
   id: string
   label: string
   count: number
 }
 
-interface FilterSection {
-  id: string
+export interface FilterSectionData {
   title: string
   options: FilterOption[]
 }
-
-const filterSections: FilterSection[] = [
-  {
-    id: "category",
-    title: "Categoría",
-    options: [
-      { id: "snapback", label: "Snapback", count: 45 },
-      { id: "dad-hat", label: "Dad Hat", count: 32 },
-      { id: "trucker", label: "Trucker", count: 28 },
-      { id: "bucket", label: "Bucket Hat", count: 18 },
-      { id: "fitted", label: "Fitted", count: 24 },
-      { id: "beanie", label: "Beanie", count: 15 },
-    ],
-  },
-  {
-    id: "color",
-    title: "Color",
-    options: [
-      { id: "black", label: "Negro", count: 67 },
-      { id: "white", label: "Blanco", count: 45 },
-      { id: "beige", label: "Beige", count: 32 },
-      { id: "navy", label: "Azul Marino", count: 28 },
-      { id: "gray", label: "Gris", count: 24 },
-      { id: "brown", label: "Marrón", count: 18 },
-    ],
-  },
-  {
-    id: "size",
-    title: "Talla",
-    options: [
-      { id: "xs", label: "XS", count: 12 },
-      { id: "s", label: "S", count: 34 },
-      { id: "m", label: "M", count: 56 },
-      { id: "l", label: "L", count: 45 },
-      { id: "xl", label: "XL", count: 23 },
-      { id: "adjustable", label: "Ajustable", count: 89 },
-    ],
-  },
-  {
-    id: "brand",
-    title: "Colección",
-    options: [
-      { id: "premium", label: "Premium", count: 34 },
-      { id: "classic", label: "Classic", count: 45 },
-      { id: "limited", label: "Edición Limitada", count: 12 },
-      { id: "vintage", label: "Vintage", count: 28 },
-      { id: "streetwear", label: "Streetwear", count: 23 },
-    ],
-  },
-]
 
 interface FilterSidebarProps {
   selectedFilters: Record<string, string[]>
@@ -78,6 +27,78 @@ interface FilterSidebarProps {
   onPriceChange: (range: [number, number]) => void
   onClearFilters: () => void
   priceRange: [number, number]
+  filters?: {
+    category?: FilterSectionData
+    collection?: FilterSectionData
+    color?: FilterSectionData
+    size?: FilterSectionData
+  }
+  metadata?: {
+    minPrice: number
+    maxPrice: number
+  }
+}
+
+const defaultFilterSections = [
+  {
+    id: "category",
+    title: "Categoría",
+    options: [
+      { id: "snapback", label: "Snapback", count: 0 },
+      { id: "dad-hat", label: "Dad Hat", count: 0 },
+    ],
+  },
+  {
+    id: "color",
+    title: "Color",
+    options: [
+      { id: "black", label: "Negro", count: 0 },
+      { id: "white", label: "Blanco", count: 0 },
+    ],
+  },
+  {
+    id: "size",
+    title: "Talla",
+    options: [
+      { id: "s", label: "S", count: 0 },
+      { id: "m", label: "M", count: 0 },
+    ],
+  },
+  {
+    id: "collection",
+    title: "Colección",
+    options: [
+      { id: "isNew", label: "Nuevo", count: 0 },
+      { id: "isBestseller", label: "Bestseller", count: 0 },
+      { id: "isLimited", label: "Edición Limitada", count: 0 },
+    ],
+  },
+]
+
+function getFilterSections(
+  filters?: FilterSidebarProps["filters"]
+) {
+  if (!filters) return defaultFilterSections
+
+  const sections = []
+
+  if (filters.category?.options.length) {
+    sections.push({ id: "category", ...filters.category })
+  }
+
+  if (filters.collection?.options.length) {
+    sections.push({ id: "collection", ...filters.collection })
+  }
+
+  if (filters.color?.options.length) {
+    sections.push({ id: "color", ...filters.color })
+  }
+
+  if (filters.size?.options.length) {
+    sections.push({ id: "size", ...filters.size })
+  }
+
+  return sections.length > 0 ? sections : defaultFilterSections
 }
 
 function FilterContent({
@@ -86,8 +107,14 @@ function FilterContent({
   onPriceChange,
   onClearFilters,
   priceRange,
+  filters,
+  metadata,
 }: FilterSidebarProps) {
-  const [openSections, setOpenSections] = useState<string[]>(["category", "color"])
+  const [openSections, setOpenSections] = useState<string[]>(["category", "collection"])
+
+  const sections = getFilterSections(filters)
+  const maxPrice = metadata?.maxPrice ?? 200000
+  const minPrice = metadata?.minPrice ?? 20000
 
   const toggleSection = (sectionId: string) => {
     setOpenSections((prev) => (prev.includes(sectionId) ? prev.filter((id) => id !== sectionId) : [...prev, sectionId]))
@@ -107,7 +134,6 @@ function FilterContent({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Filtros</h3>
         {getActiveFiltersCount() > 0 && (
@@ -118,14 +144,13 @@ function FilterContent({
         )}
       </div>
 
-      {/* Active Filters */}
       {getActiveFiltersCount() > 0 && (
         <div className="space-y-2">
           <div className="text-sm font-medium">Filtros activos:</div>
           <div className="flex flex-wrap gap-2">
             {Object.entries(selectedFilters).map(([sectionId, filters]) =>
               filters.map((filterId) => {
-                const section = filterSections.find((s) => s.id === sectionId)
+                const section = sections.find((s) => s.id === sectionId)
                 const option = section?.options.find((o) => o.id === filterId)
                 return (
                   <Badge key={`${sectionId}-${filterId}`} variant="secondary" className="text-xs">
@@ -146,15 +171,14 @@ function FilterContent({
         </div>
       )}
 
-      {/* Price Range */}
       <div className="space-y-4">
         <h4 className="font-medium">Rango de precio</h4>
         <div className="px-2">
           <Slider
             value={priceRange}
-            onValueChange={onPriceChange}
-            max={200000}
-            min={20000}
+            onValueChange={(val) => onPriceChange(val as [number, number])}
+            max={maxPrice}
+            min={minPrice}
             step={5000}
             className="w-full"
           />
@@ -165,8 +189,7 @@ function FilterContent({
         </div>
       </div>
 
-      {/* Filter Sections */}
-      {filterSections.map((section) => (
+      {sections.map((section) => (
         <Collapsible
           key={section.id}
           open={openSections.includes(section.id)}
@@ -203,12 +226,10 @@ function FilterContent({
 export function FilterSidebar(props: FilterSidebarProps) {
   return (
     <>
-      {/* Desktop Sidebar */}
       <div className="hidden lg:block w-80 border-r border-border bg-card/50 p-6">
         <FilterContent {...props} />
       </div>
 
-      {/* Mobile Filter Sheet */}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="sm" className="lg:hidden bg-transparent">

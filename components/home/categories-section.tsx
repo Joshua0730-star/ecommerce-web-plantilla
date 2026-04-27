@@ -1,73 +1,21 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-interface Category {
-  id: string
+type CategoryData = {
   name: string
-  description: string
-  image: string
-  href: string
-  productCount: number
+  slug: string
+  count: number
+  image: string | null
 }
 
-const categories: Category[] = [
-  {
-    id: "snapback",
-    name: "Snapback",
-    description: "Estilo urbano con visera plana",
-    image: "/collection-of-snapback-caps-with-flat-visor-urban-.jpg",
-    href: "/collections/snapback",
-    productCount: 45,
-  },
-  {
-    id: "dad-hat",
-    name: "Dad Hat",
-    description: "Comodidad casual para el día a día",
-    image: "/dad-hat-collection-with-curved-visor-casual-style.jpg",
-    href: "/collections/dad-hat",
-    productCount: 32,
-  },
-  {
-    id: "trucker",
-    name: "Trucker",
-    description: "Clásico vintage con malla transpirable",
-    image: "/trucker-caps-with-mesh-back-vintage-style.jpg",
-    href: "/collections/trucker",
-    productCount: 28,
-  },
-  {
-    id: "bucket",
-    name: "Bucket Hat",
-    description: "Protección solar con estilo streetwear",
-    image: "/bucket-hats-streetwear-style-sun-protection.jpg",
-    href: "/collections/bucket",
-    productCount: 18,
-  },
-  {
-    id: "fitted",
-    name: "Fitted",
-    description: "Ajuste perfecto sin correa trasera",
-    image: "/fitted-caps-perfect-fit-no-back-strap.jpg",
-    href: "/collections/fitted",
-    productCount: 24,
-  },
-  {
-    id: "beanie",
-    name: "Beanie",
-    description: "Gorros de punto para clima frío",
-    image: "/knit-beanies-winter-hats-cold-weather.jpg",
-    href: "/collections/beanie",
-    productCount: 15,
-  },
-]
-
-function CategoryCard({ category }: { category: Category }) {
+function CategoryCard({ category }: { category: CategoryData }) {
   return (
-    <Link href={category.href} className="block">
+    <Link href={`/collections?category=${category.slug}`} className="block">
       <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift">
         <CardContent className="p-0">
           <div className="relative aspect-[4/3] overflow-hidden">
@@ -80,8 +28,7 @@ function CategoryCard({ category }: { category: Category }) {
 
             <div className="absolute bottom-4 left-4 right-4 text-white">
               <h3 className="text-xl font-bold mb-1">{category.name}</h3>
-              <p className="text-sm text-white/80 mb-2">{category.description}</p>
-              <div className="text-xs text-white/60">{category.productCount} productos</div>
+              <div className="text-xs text-white/60">{category.count} productos</div>
             </div>
 
             <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -96,7 +43,76 @@ function CategoryCard({ category }: { category: Category }) {
   )
 }
 
+function CategorySkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="p-0">
+        <div className="aspect-[4/3] bg-muted animate-pulse" />
+      </CardContent>
+    </Card>
+  )
+}
+
 export function CategoriesSection() {
+  const [categories, setCategories] = useState<CategoryData[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch("/api/filters", { cache: "no-store" })
+        const data = await res.json()
+
+        if (!res.ok) {
+          throw new Error("Error fetching categories")
+        }
+
+        const categoryOptions = data.filters?.category?.options || []
+        
+        const mappedCategories: CategoryData[] = categoryOptions.map((cat: any) => ({
+          name: cat.label,
+          slug: cat.id,
+          count: cat.count,
+          image: null
+        }))
+
+        if (mappedCategories.length > 0) {
+          const productsRes = await fetch(`/api/products?limit=${mappedCategories.length}`, { cache: "no-store" })
+          const productsData = await productsRes.json()
+          
+          if (productsRes.ok && productsData.products) {
+            const categoryImages: Record<string, string> = {}
+            
+            for (const product of productsData.products) {
+              if (product.category && !categoryImages[product.category.toLowerCase()]) {
+                if (product.images && product.images.length > 0) {
+                  categoryImages[product.category.toLowerCase()] = product.images[0].url
+                } else if (product.image) {
+                  categoryImages[product.category.toLowerCase()] = product.image
+                }
+              }
+            }
+
+            mappedCategories.forEach(cat => {
+              const key = cat.name.toLowerCase()
+              cat.image = categoryImages[key] || null
+            })
+          }
+        }
+
+        setCategories(mappedCategories)
+      } catch (err) {
+        console.error("Error loading categories:", err)
+        setError("Error al cargar categorías")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchCategories()
+  }, [])
+
   return (
     <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -110,9 +126,25 @@ export function CategoriesSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories.map((category) => (
-            <CategoryCard key={category.id} category={category} />
-          ))}
+          {loading ? (
+            <>
+              <CategorySkeleton />
+              <CategorySkeleton />
+              <CategorySkeleton />
+            </>
+          ) : error ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-muted-foreground">{error}</p>
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="col-span-full text-center py-8">
+              <p className="text-muted-foreground">No hay categorías disponibles</p>
+            </div>
+          ) : (
+            categories.map((category) => (
+              <CategoryCard key={category.slug} category={category} />
+            ))
+          )}
         </div>
       </div>
     </section>

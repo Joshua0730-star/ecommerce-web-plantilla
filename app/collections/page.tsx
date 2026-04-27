@@ -1,12 +1,14 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, Suspense } from "react"
+import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header/header"
 import { FilterSidebar } from "@/components/catalog/filter-sidebar"
 import { ProductGrid } from "@/components/catalog/product-grid"
 import { SortDropdown, type SortOption } from "@/components/catalog/sort-dropdown"
 import { Button } from "@/components/ui/button"
 import { Grid, List } from "lucide-react"
+import type { FilterSectionData } from "@/components/catalog/filter-sidebar"
 
 type Product = {
   id: string
@@ -24,6 +26,7 @@ type Product = {
   isLimited: boolean
   isBestseller: boolean
   stock: number
+  image?: string
   images: { id: string; url: string; alt: string | null; sortOrder: number }[]
 }
 
@@ -37,6 +40,20 @@ type ProductsResponse = {
   }
 }
 
+type FiltersResponse = {
+  filters: {
+    category?: FilterSectionData
+    collection?: FilterSectionData
+    color?: FilterSectionData
+    size?: FilterSectionData
+  }
+  metadata: {
+    minPrice: number
+    maxPrice: number
+    totalProducts: number
+  }
+}
+
 export default function CollectionsPage() {
   const [products, setProducts] = useState<Product[]>([])
   const [total, setTotal] = useState(0)
@@ -47,8 +64,30 @@ export default function CollectionsPage() {
   const [sortBy, setSortBy] = useState<SortOption>("featured")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [offset, setOffset] = useState(0)
+  const [filterData, setFilterData] = useState<FiltersResponse["filters"] | null>(null)
+  const [filterMetadata, setFilterMetadata] = useState<FiltersResponse["metadata"] | null>(null)
+  const [filtersLoading, setFiltersLoading] = useState(true)
 
   const limit = 20
+
+  useEffect(() => {
+    const loadFilters = async () => {
+      try {
+        const res = await fetch("/api/filters", { cache: "no-store" })
+        const data: FiltersResponse = await res.json()
+        if (res.ok) {
+          setFilterData(data.filters)
+          setFilterMetadata(data.metadata)
+        }
+      } catch (err) {
+        console.error("Error loading filters:", err)
+      } finally {
+        setFiltersLoading(false)
+      }
+    }
+
+    loadFilters()
+  }, [])
 
   const fetchProducts = useCallback(async (reset = false) => {
     setLoading(true)
@@ -88,13 +127,13 @@ export default function CollectionsPage() {
   }, [selectedFilters, priceRange, offset, limit])
 
   useEffect(() => {
-    fetchProducts(true)
-  }, [])
-
-  useEffect(() => {
     setOffset(0)
     fetchProducts(true)
   }, [selectedFilters, priceRange])
+
+  useEffect(() => {
+    fetchProducts(true)
+  }, [])
 
   const handleFilterChange = (sectionId: string, optionId: string, checked: boolean) => {
     setSelectedFilters((prev) => {
@@ -109,7 +148,7 @@ export default function CollectionsPage() {
 
   const handleClearFilters = () => {
     setSelectedFilters({})
-    setPriceRange([20000, 200000])
+    setPriceRange([filterMetadata?.minPrice ?? 20000, filterMetadata?.maxPrice ?? 200000])
   }
 
   const sortedProducts = useMemo(() => {
@@ -162,6 +201,8 @@ export default function CollectionsPage() {
             onPriceChange={setPriceRange}
             onClearFilters={handleClearFilters}
             priceRange={priceRange}
+            filters={filterData ?? undefined}
+            metadata={filterMetadata ?? undefined}
           />
 
           <div className="flex-1">
