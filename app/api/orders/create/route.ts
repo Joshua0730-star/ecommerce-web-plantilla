@@ -2,6 +2,8 @@ import { type NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUserFromCookies } from "@/lib/auth"
+import { log } from "@/lib/logger"
+import { enqueueOrderProcessing } from "@/lib/queue"
 
 const addressSchema = z.object({
   address: z.string().min(5).max(200),
@@ -13,7 +15,7 @@ const addressSchema = z.object({
 })
 
 const orderItemSchema = z.object({
-  id: z.string().min(1), // productId
+  id: z.string().min(1),
   quantity: z.number().int().positive().max(99),
 })
 
@@ -46,6 +48,8 @@ function normalizeCountryCode(country: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const startTime = Date.now()
+
   const user = await getCurrentUserFromCookies()
   if (!user) {
     return NextResponse.json({ error: "No autenticado" }, { status: 401 })
@@ -64,19 +68,19 @@ export async function POST(request: NextRequest) {
   const { items, shippingAddress, billingAddress, totals } = parsed.data
   const productIds = [...new Set(items.map((item) => item.id))]
 
-  const products = (await prisma.product.findMany({
+  const products = await prisma.product.findMany({
     where: {
       id: { in: productIds },
       isActive: true,
     },
     include: { inventory: true },
-  })) as any[]
+  })
 
   if (products.length !== productIds.length) {
     return NextResponse.json({ error: "Hay productos inválidos o inactivos en el carrito" }, { status: 400 })
   }
 
-  const productMap = new Map<string, any>(products.map((p: any) => [p.id, p]))
+  const productMap = new Map(products.map((p) => [p.id, p]))
 
   for (const item of items) {
     const product = productMap.get(item.id)
@@ -121,7 +125,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await prisma.$transaction(async (tx: any) => {
+    const result = await prisma.$transaction(async (tx) => {
       const shippingAddressRecord = await tx.address.create({
         data: {
           userId: user.id,
@@ -171,7 +175,7 @@ export async function POST(request: NextRequest) {
             }),
           },
         },
-        include: { items: true },
+        include: { items: { include: { product: true } } },
       })
 
       for (const item of items) {
@@ -193,6 +197,36 @@ export async function POST(request: NextRequest) {
       })
 
       return order
+    }, {
+      isolationLevel: "Serializable",
+      timeout: 15000,
+    })
+
+    enqueueOrderProcessing({
+      orderId: result.id,
+      userId: user.id,
+      email: user.email!,
+      orderNumber: result.id.slice(0, 8).toUpperCase(),
+      totalAmount: Number(result.total),
+      items: result.items.map((item) => ({
+        productName: item.product.name,
+        quantity: item.quantity,
+        price: Number(item.unitPrice),
+      })),
+    }).catch((err) => {
+      log.error("Failed to enqueue order processing", {
+        orderId: result.id,
+        error: err.message,
+      })
+    })
+
+    const duration = Date.now() - startTime
+    log.info("Order created", {
+      orderId: result.id,
+      userId: user.id,
+      total: expectedTotal,
+      itemsCount: items.length,
+      duration,
     })
 
     return NextResponse.json(
@@ -210,7 +244,10 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     )
   } catch (error) {
-    console.error("Order creation error:", error)
+    log.error("Order creation failed", {
+      userId: user.id,
+      error: (error as Error).message,
+    })
     return NextResponse.json({ error: "No se pudo crear la orden" }, { status: 500 })
   }
 }

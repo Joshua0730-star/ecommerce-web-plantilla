@@ -1,69 +1,70 @@
 import { NextRequest, NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
+import { z } from "zod"
+import { productService } from "@/lib/services/product.service"
+import { rateLimit } from "@/lib/rate-limit"
+import { log } from "@/lib/logger"
+
+const ProductQuerySchema = z.object({
+  search: z.string().optional(),
+  category: z.string().optional(),
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
+  colors: z.string().optional(),
+  sizes: z.string().optional(),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().min(1).max(100).optional().default(20),
+  sort: z.enum(["price_asc", "price_desc", "newest", "name"]).optional().default("newest"),
+})
 
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url)
-  
-  const category = searchParams.get("category")
-  const isActive = searchParams.get("isActive") ?? "true"
-  const search = searchParams.get("search")
-  const sort = searchParams.get("sort") || "newest"
-  const page = parseInt(searchParams.get("page") || "1")
-  const limit = parseInt(searchParams.get("limit") || "20")
+  const startTime = Date.now()
 
-  const where: any = {
-    isActive: isActive === "true",
-  }
+  try {
+    const ip = request.headers.get("x-forwarded-for") ?? "anonymous"
+    const { success } = await rateLimit.limit(ip)
 
-  if (category) where.category = category
-  
-  if (search) {
-    where.OR = [
-      { name: { contains: search, mode: "insensitive" } },
-      { sku: { contains: search, mode: "insensitive" } },
-      { description: { contains: search, mode: "insensitive" } },
-    ]
-  }
+    if (!success) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429 }
+      )
+    }
 
-  const orderBy: any = sort === "price_asc" 
-    ? { price: "asc" }
-    : sort === "price_desc"
-    ? { price: "desc" }
-    : sort === "name"
-    ? { name: "asc" }
-    : { createdAt: "desc" }
+    const params = ProductQuerySchema.parse({
+      search: request.nextUrl.searchParams.get("search"),
+      category: request.nextUrl.searchParams.get("category"),
+      minPrice: request.nextUrl.searchParams.get("minPrice"),
+      maxPrice: request.nextUrl.searchParams.get("maxPrice"),
+      colors: request.nextUrl.searchParams.get("colors"),
+      sizes: request.nextUrl.searchParams.get("sizes"),
+      cursor: request.nextUrl.searchParams.get("cursor"),
+      limit: request.nextUrl.searchParams.get("limit"),
+      sort: request.nextUrl.searchParams.get("sort"),
+    })
 
-  const [products, total] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: {
-        images: { 
-          where: { sortOrder: 0 },
-          take: 1,
-        },
-        inventory: true,
-        reviews: {
-          where: { isApproved: true },
-          select: { rating: true },
-        },
-        _count: {
-          select: { reviews: true },
-        },
-      },
-      orderBy,
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    prisma.product.count({ where }),
-  ])
+    const filters = {
+      search: params.search,
+      category: params.category,
+      minPrice: params.minPrice,
+      maxPrice: params.maxPrice,
+      colors: params.colors?.split(",").filter(Boolean),
+      sizes: params.sizes?.split(",").filter(Boolean),
+    }
 
-  const productsWithAvg = products.map((p) => {
-    const ratings = p.reviews.map((r) => r.rating)
-    const avgRating = ratings.length > 0
-      ? ratings.reduce((a, b) => a + b, 0) / ratings.length
-      : 0
+    const result = await productService.getProducts({
+      cursor: params.cursor,
+      limit: params.limit,
+      filters,
+      sortBy: params.sort,
+    })
 
-    return {
+    if (!result.success || !result.data) {
+      throw result.error
+    }
+
+    const { data, nextCursor, hasMore } = result.data
+
+    const products = data.map((p) => ({
       id: p.id,
       sku: p.sku,
       name: p.name,
@@ -77,21 +78,47 @@ export async function GET(request: NextRequest) {
       sizes: p.sizes,
       isActive: p.isActive,
       isNew: p.isNew,
+      isBestseller: p.isBestseller,
       isLimited: p.isLimited,
-      image: p.images[0]?.url || null,
-      stock: p.inventory?.quantity || 0,
-      rating: avgRating,
-      reviewsCount: p._count.reviews,
-    }
-  })
+      image: p.images?.[0]?.url || null,
+      stock: p.inventory?.quantity - (p.inventory?.reserved || 0) || 0,
+      rating: 0,
+      reviewsCount: p._count?.reviews || 0,
+    }))
 
-  return NextResponse.json({
-    products: productsWithAvg,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages: Math.ceil(total / limit),
-    },
-  })
+    const duration = Date.now() - startTime
+    log.info("Products fetched", {
+      count: products.length,
+      hasMore,
+      cursor: nextCursor,
+      duration,
+    })
+
+    const response = NextResponse.json({
+      products,
+      pagination: {
+        nextCursor,
+        hasMore,
+        limit: params.limit,
+      },
+    })
+
+    response.headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120")
+    response.headers.set("X-Response-Time", `${duration}ms`)
+
+    return response
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: "Invalid query parameters", details: error.errors },
+        { status: 400 }
+      )
+    }
+
+    log.error("Failed to fetch products", { error: (error as Error).message })
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    )
+  }
 }
