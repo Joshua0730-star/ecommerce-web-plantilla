@@ -2,14 +2,31 @@ import { Queue, Worker, Job } from "bullmq";
 import Redis from "ioredis";
 import { instrument, log } from "@/lib/logger";
 
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+// For BullMQ, we need a raw Redis connection (not Upstash REST API)
+// Use UPSTASH_REDIS_REST_URL for REST operations (rate limiting, caching)
+// Use REDIS_URL for BullMQ (ioredis with raw protocol)
+const REDIS_URL = process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL || "";
+const REDIS_TOKEN = process.env.REDIS_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
 
+// Create ioredis connection for BullMQ
 const connection = {
-  url: REDIS_URL!,
+  host: process.env.REDIS_HOST || "localhost",
+  port: parseInt(process.env.REDIS_PORT || "6379"),
   maxRetriesPerRequest: null,
   enableReadyCheck: false,
+  password: process.env.REDIS_PASSWORD || undefined,
 };
+
+// If using Upstash, we need a different approach since BullMQ uses Redis protocol
+// For development, you can use a local Redis or Upstash with raw connection
+let queueConnection = connection;
+
+// Override for Upstash if available (they support Redis protocol)
+if (REDIS_URL.includes("upstash.io") && REDIS_TOKEN) {
+  // Upstash provides Redis protocol access via custom endpoint
+  // This requires setting UPSTASH_REDIS_URL env var manually in Vercel
+  log.warn("Using default connection. Set REDIS_URL for BullMQ if using local Redis");
+}
 
 export const orderQueue = new Queue("orders", { connection });
 export const emailQueue = new Queue("emails", { connection });
