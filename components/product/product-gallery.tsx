@@ -4,6 +4,7 @@ import { useState } from "react"
 import { ChevronLeft, ChevronRight, Expand } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface ProductImage {
   id: string
@@ -34,7 +35,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
       {/* Main Image */}
       <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
         <img
-          src={currentImage?.url || "/placeholder.svg"}
+          src={getSupabaseImageUrl(currentImage?.url)}
           alt={currentImage?.alt || productName}
           className="w-full h-full object-cover"
         />
@@ -71,7 +72,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           <DialogContent className="max-w-4xl">
             <div className="aspect-square">
               <img
-                src={currentImage?.url || "/placeholder.svg"}
+                src={getSupabaseImageUrl(currentImage?.url)}
                 alt={currentImage?.alt || productName}
                 className="w-full h-full object-cover rounded-lg"
               />

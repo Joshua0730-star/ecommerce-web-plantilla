@@ -1,8 +1,10 @@
 "use client"
 
 import type React from "react"
+import { useId } from "react"
 
 import { createContext, useContext, useReducer, type ReactNode } from "react"
+import { generateId, generateToastId } from "@/lib/utils/id"
 
 interface Product {
   id: string
@@ -222,7 +224,7 @@ export function useCart() {
     dispatch({
       type: "ADD_TOAST",
       payload: {
-        id: Date.now().toString(),
+        id: generateToastId(),
         type: "success",
         title: "Producto agregado",
         message: `${product.name} se agregó al carrito`,
@@ -273,7 +275,7 @@ export function useWishlist() {
     dispatch({
       type: "ADD_TOAST",
       payload: {
-        id: Date.now().toString(),
+        id: generateToastId(),
         type: isInWishlist ? "info" : "success",
         title: isInWishlist ? "Eliminado de favoritos" : "Agregado a favoritos",
         message: `${product.name} ${isInWishlist ? "se eliminó de" : "se agregó a"} tus favoritos`,
@@ -301,7 +303,7 @@ export function useComparison() {
       dispatch({
         type: "ADD_TOAST",
         payload: {
-          id: Date.now().toString(),
+          id: generateToastId(),
           type: "warning",
           title: "Límite alcanzado",
           message: "Solo puedes comparar hasta 4 productos",
@@ -315,7 +317,7 @@ export function useComparison() {
     dispatch({
       type: "ADD_TOAST",
       payload: {
-        id: Date.now().toString(),
+        id: generateToastId(),
         type: "success",
         title: "Agregado a comparación",
         message: `${product.name} se agregó para comparar`,
@@ -348,7 +350,7 @@ export function useToasts() {
       type: "ADD_TOAST",
       payload: {
         ...toast,
-        id: Date.now().toString(),
+        id: generateToastId(),
       },
     })
   }

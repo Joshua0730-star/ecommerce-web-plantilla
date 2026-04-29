@@ -16,9 +16,16 @@ interface Toast {
 
 let toastListeners: ((toast: Toast) => void)[] = []
 
+function generateToastId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
 export function toast(type: ToastType, title: string, message?: string, duration = 4000) {
   const newToast: Toast = {
-    id: Math.random().toString(36).slice(2),
+    id: generateToastId(),
     type,
     title,
     message,

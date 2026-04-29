@@ -5,6 +5,7 @@ import useEmblaCarousel from "embla-carousel-react"
 import { Star, Quote } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface Testimonial {
   id: string
@@ -82,7 +83,7 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
 
           <div className="flex items-center gap-3 pt-4 border-t border-border/50">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={testimonial.avatar || "/placeholder.svg"} alt={testimonial.name} />
+              <AvatarImage src={getSupabaseImageUrl(testimonial.avatar)} alt={testimonial.name} />
               <AvatarFallback>
                 {testimonial.name
                   .split(" ")

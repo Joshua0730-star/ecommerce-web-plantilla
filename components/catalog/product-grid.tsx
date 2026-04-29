@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface Product {
   id: string
@@ -46,10 +47,10 @@ function ProductCard({ product }: { product: Product }) {
 
   const getMainImage = () => {
     if (product.images && product.images.length > 0) {
-      return product.images[0].url
+      return getSupabaseImageUrl(product.images[0].url)
     }
     if (product.image) {
-      return product.image
+      return getSupabaseImageUrl(product.image)
     }
     return "/placeholder.svg"
   }
