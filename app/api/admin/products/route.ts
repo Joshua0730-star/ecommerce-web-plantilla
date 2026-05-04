@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
+import { invalidateProductsCache, invalidateProductCache } from "@/lib/cache/product-cache"
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdmin()
@@ -28,7 +29,9 @@ export async function GET(request: NextRequest) {
     where,
     include: {
       images: { orderBy: { sortOrder: "asc" } },
-      inventory: true,
+      variants: {
+        include: { inventory: { select: { quantity: true, reserved: true } } },
+      },
       _count: {
         select: { orderItems: true, reviews: true },
       },
@@ -36,7 +39,22 @@ export async function GET(request: NextRequest) {
     orderBy: { createdAt: "desc" },
   })
 
-  return NextResponse.json({ products })
+  const productsWithStock = products.map((p) => {
+    const totalStock = p.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+    const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
+    const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
+    return {
+      ...p,
+      colors,
+      sizes,
+      inventory: { quantity: totalStock, reserved: 0 },
+    }
+  })
+
+  return NextResponse.json({ products: productsWithStock })
 }
 
 export async function POST(request: NextRequest) {
@@ -47,45 +65,106 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json()
 
+  const productData: any = {
+    sku: body.sku,
+    name: body.name,
+    slug: body.slug,
+    description: body.description,
+    price: body.price,
+    category: body.category,
+    material: body.material,
+    features: body.features || [],
+    careInstructions: body.careInstructions || [],
+    isActive: body.isActive ?? true,
+    isNew: body.isNew ?? false,
+    isLimited: body.isLimited ?? false,
+    originalPrice: body.originalPrice,
+  }
+
+  if (body.images?.length) {
+    productData.images = {
+      create: body.images.map((url: string, index: number) => ({
+        url,
+        sortOrder: index,
+      })),
+    }
+  }
+
   const product = await prisma.product.create({
-    data: {
-      sku: body.sku,
-      name: body.name,
-      slug: body.slug,
-      description: body.description,
-      price: body.price,
-      category: body.category,
-      material: body.material,
-      colors: body.colors || [],
-      sizes: body.sizes || [],
-      features: body.features || [],
-      careInstructions: body.careInstructions || [],
-      isActive: body.isActive ?? true,
-      isNew: body.isNew ?? false,
-      isLimited: body.isLimited ?? false,
-      originalPrice: body.originalPrice,
-      ...(body.images?.length && {
-        images: {
-          create: body.images.map((url: string, index: number) => ({
-            url,
-            sortOrder: index,
-          })),
-        },
-      }),
-      ...(body.quantity !== undefined && {
-        inventory: {
-          create: {
-            quantity: body.quantity,
-            reserved: 0,
-          },
-        },
-      }),
-    },
+    data: productData,
     include: {
       images: true,
-      inventory: true,
+      variants: { include: { inventory: true } },
     },
   })
 
-  return NextResponse.json({ product }, { status: 201 })
+  const colors = [...new Set(body.colors || [])]
+  const sizes = [...new Set(body.sizes || [])]
+
+  if (colors.length > 0 || sizes.length > 0) {
+    const variantsToCreate: any[] = []
+
+    if (colors.length > 0 && sizes.length > 0) {
+      for (const color of colors) {
+        for (const size of sizes) {
+          variantsToCreate.push({
+            productId: product.id,
+            color,
+            size,
+            isActive: true,
+            inventory: {
+              create: {
+                quantity: body.quantityPerVariant || body.quantity || 0,
+                reserved: 0,
+              },
+            },
+          })
+        }
+      }
+    } else if (colors.length > 0) {
+      for (const color of colors) {
+        variantsToCreate.push({
+          productId: product.id,
+          color,
+          isActive: true,
+          inventory: {
+            create: {
+              quantity: body.quantityPerVariant || body.quantity || 0,
+              reserved: 0,
+            },
+          },
+        })
+      }
+    } else if (sizes.length > 0) {
+      for (const size of sizes) {
+        variantsToCreate.push({
+          productId: product.id,
+          size,
+          isActive: true,
+          inventory: {
+            create: {
+              quantity: body.quantityPerVariant || body.quantity || 0,
+              reserved: 0,
+            },
+          },
+        })
+      }
+    }
+
+    if (variantsToCreate.length > 0) {
+      await prisma.productVariant.createMany({ data: variantsToCreate })
+    }
+  }
+
+  const updatedProduct = await prisma.product.findUnique({
+    where: { id: product.id },
+    include: {
+      images: true,
+      variants: { include: { inventory: true } },
+    },
+  })
+
+  invalidateProductsCache()
+
+  return NextResponse.json({ product: updatedProduct }, { status: 201 })
 }

@@ -43,39 +43,50 @@ export async function GET(request: Request) {
         orderBy: { createdAt: "desc" },
         include: {
           images: { orderBy: { sortOrder: "asc" } },
-          inventory: true,
+          variants: {
+            where: { isActive: true },
+            include: { inventory: true },
+          },
         },
       }),
       prisma.product.count({ where }),
     ])
 
     return NextResponse.json({
-      products: products.map((p) => ({
-        id: p.id,
-        sku: p.sku,
-        name: p.name,
-        slug: p.slug,
-        description: p.description,
-        price: Number(p.price),
-        currency: p.currency,
-        category: p.category,
-        material: p.material,
-        colors: p.colors,
-        sizes: p.sizes,
-        features: p.features,
-        careInstructions: p.careInstructions,
-        isNew: p.isNew,
-        isLimited: p.isLimited,
-        isBestseller: p.isBestseller,
-        originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
-        stock: p.inventory?.quantity ?? 0,
-        images: p.images.map((img) => ({
-          id: img.id,
-          url: img.url,
-          alt: img.alt,
-          sortOrder: img.sortOrder,
-        })),
-      })),
+      products: products.map((p) => {
+        const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
+        const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
+        const stock = p.variants.reduce(
+          (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+          0
+        )
+        return {
+          id: p.id,
+          sku: p.sku,
+          name: p.name,
+          slug: p.slug,
+          description: p.description,
+          price: Number(p.price),
+          currency: p.currency,
+          category: p.category,
+          material: p.material,
+          colors,
+          sizes,
+          features: p.features,
+          careInstructions: p.careInstructions,
+          isNew: p.isNew,
+          isLimited: p.isLimited,
+          isBestseller: p.isBestseller,
+          originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
+          stock,
+          images: p.images.map((img) => ({
+            id: img.id,
+            url: img.url,
+            alt: img.alt,
+            sortOrder: img.sortOrder,
+          })),
+        }
+      }),
       pagination: {
         total,
         limit,

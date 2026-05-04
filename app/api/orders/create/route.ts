@@ -73,7 +73,12 @@ export async function POST(request: NextRequest) {
       id: { in: productIds },
       isActive: true,
     },
-    include: { inventory: true },
+    include: {
+      variants: {
+        where: { isActive: true },
+        include: { inventory: { select: { quantity: true, reserved: true } } },
+      },
+    },
   })
 
   if (products.length !== productIds.length) {
@@ -87,11 +92,13 @@ export async function POST(request: NextRequest) {
     if (!product) {
       return NextResponse.json({ error: `Producto no encontrado: ${item.id}` }, { status: 400 })
     }
-    if (!product.inventory) {
-      return NextResponse.json({ error: `Inventario no configurado para ${product.name}` }, { status: 400 })
-    }
 
-    const available = product.inventory.quantity - product.inventory.reserved
+    const totalStock = product.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+    const available = totalStock
+
     if (available < item.quantity) {
       return NextResponse.json(
         {

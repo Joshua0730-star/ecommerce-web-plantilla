@@ -3,36 +3,35 @@ import { prisma } from "@/lib/prisma"
 
 export async function GET() {
   try {
-    const [categories, products] = await Promise.all([
+    const [categories, variants] = await Promise.all([
       prisma.product.findMany({
         where: { isActive: true },
         select: { category: true },
         distinct: ["category"],
         orderBy: { category: "asc" },
       }),
-      prisma.product.findMany({
-        where: { isActive: true },
-        select: { colors: true, sizes: true, category: true, isNew: true, isBestseller: true, isLimited: true },
+      prisma.productVariant.findMany({
+        where: { product: { isActive: true }, isActive: true },
+        select: { color: true, size: true },
       }),
     ])
 
     const validCategories = categories.filter((c) => c.category !== null).map((c) => c.category as string)
+    
+    const categoryCount: Record<string, number> = {}
+    for (const cat of validCategories) {
+      categoryCount[cat] = (categoryCount[cat] || 0) + 1
+    }
 
     const colorCount: Record<string, number> = {}
     const sizeCount: Record<string, number> = {}
-    const categoryCount: Record<string, number> = {}
 
-    for (const product of products) {
-      if (product.category) {
-        categoryCount[product.category] = (categoryCount[product.category] || 0) + 1
+    for (const variant of variants) {
+      if (variant.color) {
+        colorCount[variant.color] = (colorCount[variant.color] || 0) + 1
       }
-
-      for (const color of product.colors) {
-        colorCount[color] = (colorCount[color] || 0) + 1
-      }
-
-      for (const size of product.sizes) {
-        sizeCount[size] = (sizeCount[size] || 0) + 1
+      if (variant.size) {
+        sizeCount[variant.size] = (sizeCount[variant.size] || 0) + 1
       }
     }
 
@@ -47,7 +46,7 @@ export async function GET() {
     const sizeOptions = Object.entries(sizeCount)
       .map(([size, count]) => ({
         id: size.toLowerCase(),
-        label: size,
+        label: size.toUpperCase(),
         count,
       }))
       .sort((a, b) => a.label.localeCompare(b.label))
@@ -58,10 +57,11 @@ export async function GET() {
       count: categoryCount[cat] || 0,
     }))
 
+    const productsCount = await prisma.product.count({ where: { isActive: true } })
     const collectionOptions = [
-      { id: "isNew", label: "Nuevo", count: products.filter((p) => p.isNew).length },
-      { id: "isBestseller", label: "Bestseller", count: products.filter((p) => p.isBestseller).length },
-      { id: "isLimited", label: "Edición Limitada", count: products.filter((p) => p.isLimited).length },
+      { id: "isNew", label: "Nuevo", count: await prisma.product.count({ where: { isActive: true, isNew: true } }) },
+      { id: "isBestseller", label: "Bestseller", count: await prisma.product.count({ where: { isActive: true, isBestseller: true } }) },
+      { id: "isLimited", label: "Edición Limitada", count: await prisma.product.count({ where: { isActive: true, isLimited: true } }) },
     ].filter((o) => o.count > 0)
 
     return NextResponse.json({
@@ -74,7 +74,7 @@ export async function GET() {
       metadata: {
         minPrice: 20000,
         maxPrice: 200000,
-        totalProducts: products.length,
+        totalProducts: productsCount,
       },
     })
   } catch (error) {

@@ -15,7 +15,10 @@ export async function GET(
       },
       include: {
         images: { orderBy: { sortOrder: "asc" } },
-        inventory: true,
+        variants: {
+          where: { isActive: true },
+          include: { inventory: true },
+        },
         reviews: {
           where: { isApproved: true },
           orderBy: { createdAt: "desc" },
@@ -35,6 +38,13 @@ export async function GET(
       _count: { id: true },
     })
 
+    const colors = [...new Set(product.variants.filter(v => v.color).map(v => v.color!))]
+    const sizes = [...new Set(product.variants.filter(v => v.size).map(v => v.size!))]
+    const totalStock = product.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+
     return NextResponse.json({
       id: product.id,
       sku: product.sku,
@@ -45,8 +55,8 @@ export async function GET(
       currency: product.currency,
       category: product.category,
       material: product.material,
-      colors: product.colors,
-      sizes: product.sizes,
+      colors,
+      sizes,
       features: product.features,
       careInstructions: product.careInstructions,
       isActive: product.isActive,
@@ -54,7 +64,7 @@ export async function GET(
       isLimited: product.isLimited,
       isBestseller: product.isBestseller,
       originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
-      stock: product.inventory?.quantity ?? 0,
+      stock: totalStock,
       images: product.images.map((img) => ({
         id: img.id,
         url: img.url,
