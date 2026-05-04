@@ -46,10 +46,11 @@ const TrendingCardImage = memo(function TrendingCardImage({
 
   return (
     <Image
-      src={src}
+      src={getSupabaseImageUrl(src)}
       alt={alt || productName}
       fill
       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+      quality={85}
       className="object-cover transition-transform duration-500 group-hover:scale-105"
       loading="lazy"
     />

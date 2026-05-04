@@ -1,11 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { addToCart } from "@/app/actions/cart"
 import { toastSuccess, toastError } from "@/components/notifications/toast"
 import { formatPriceCOP, calculateSubtotal, calculateDiscountPercentage } from "@/lib/utils/price"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 import type { ProductBasic } from "@/types"
 
 interface ProductOptionSelectorProps {
@@ -168,10 +170,13 @@ export function ProductQuickAddDialogContent({
     <div className="space-y-4 py-4">
       <div className="flex items-center gap-4">
         <div className="w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-          <img
-            src={product.images?.[0]?.url || product.image || "/placeholder.svg"}
+          <Image
+            src={getSupabaseImageUrl(product.images?.[0]?.url || product.image)}
             alt={product.name}
-            className="w-full h-full object-cover"
+            fill
+            sizes="80px"
+            quality={60}
+            className="object-cover"
           />
         </div>
         <div>

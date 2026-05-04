@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import { ChevronLeft, ChevronRight, Expand } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
@@ -34,10 +35,13 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
     <div className="space-y-4">
       {/* Main Image */}
       <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-        <img
+        <Image
           src={getSupabaseImageUrl(currentImage?.url)}
           alt={currentImage?.alt || productName}
-          className="w-full h-full object-cover"
+          fill
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          quality={85}
+          className="object-cover"
         />
 
         {/* Navigation Arrows */}
@@ -71,10 +75,13 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           </DialogTrigger>
           <DialogContent className="max-w-4xl">
             <div className="aspect-square">
-              <img
+              <Image
                 src={getSupabaseImageUrl(currentImage?.url)}
                 alt={currentImage?.alt || productName}
-                className="w-full h-full object-cover rounded-lg"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                quality={85}
+                className="object-cover rounded-lg"
               />
             </div>
           </DialogContent>
@@ -99,7 +106,14 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 index === currentImageIndex ? "border-accent" : "border-border hover:border-accent/50"
               }`}
             >
-              <img src={image.url || "/placeholder.svg"} alt={image.alt} className="w-full h-full object-cover" />
+              <Image
+                src={getSupabaseImageUrl(image.url)}
+                alt={image.alt}
+                fill
+                sizes="80px"
+                quality={60}
+                className="object-cover"
+              />
             </button>
           ))}
         </div>

@@ -5,6 +5,7 @@ import { Minus, Plus, X, Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 import type { CartItemData } from "@/types"
 
 interface CartItemProps {
@@ -21,10 +22,11 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
     <article className="flex gap-4 p-4 border border-border rounded-lg bg-card">
       <div className="flex-shrink-0 w-24 h-24 rounded-lg overflow-hidden bg-muted relative">
         <Image
-          src={item.image || "/placeholder.svg"}
+          src={getSupabaseImageUrl(item.image)}
           alt={item.name}
           fill
           sizes="96px"
+          quality={75}
           className="object-cover"
         />
       </div>

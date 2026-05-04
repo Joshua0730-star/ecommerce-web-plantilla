@@ -9,6 +9,7 @@ interface ProductImageProps {
   className?: string
   sizes?: string
   priority?: boolean
+  objectFit?: "cover" | "contain" | "fill" | "none" | "scale-down"
 }
 
 export function ProductImage({
@@ -18,6 +19,7 @@ export function ProductImage({
   className,
   sizes,
   priority = false,
+  objectFit = "cover",
 }: ProductImageProps) {
   if (!src) {
     return (
@@ -37,7 +39,8 @@ export function ProductImage({
         fill={fill}
         sizes={sizes}
         priority={priority}
-        className="object-cover"
+        className={cn("object-cover", objectFit !== "cover" && `object-${objectFit}`)}
+        quality={85}
         onError={(e) => {
           const target = e.target as HTMLImageElement
           target.style.display = "none"
@@ -45,6 +48,34 @@ export function ProductImage({
         }}
       />
     </div>
+  )
+}
+
+export function ProductCardImage({
+  src,
+  alt,
+  className,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
+  priority = false,
+}: {
+  src: string
+  alt: string
+  className?: string
+  sizes?: string
+  priority?: boolean
+}) {
+  const imageUrl = getSupabaseImageUrl(src)
+
+  return (
+    <Image
+      src={imageUrl}
+      alt={alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      className={cn("object-cover transition-transform duration-500 group-hover:scale-105", className)}
+      quality={85}
+    />
   )
 }
 

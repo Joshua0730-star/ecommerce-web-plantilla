@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -110,6 +110,11 @@ export function ProductQuickAdd({
   const [isAdding, setIsAdding] = useState(false)
   const [added, setAdded] = useState(false)
 
+  useEffect(() => {
+    if (initialColor) setSelectedColor(initialColor)
+    if (initialSize) setSelectedSize(initialSize)
+  }, [initialColor, initialSize])
+
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
   const setOpen = isControlled ? setControlledOpen! : setInternalOpen
@@ -120,10 +125,19 @@ export function ProductQuickAdd({
   const hasColors = colors.length > 0
   const hasSizes = sizes.length > 0
 
+  const currentStock = (() => {
+    if (!selectedColor || !selectedSize) return product.stock
+    const color = colors.find((c) => c.id.toLowerCase() === selectedColor.toLowerCase())
+    const size = sizes.find((s) => s.id.toUpperCase() === selectedSize.toUpperCase())
+    if (!color?.available || !size?.available) return 0
+    if (!hasColors || !hasSizes) return product.stock
+    return product.stock
+  })()
+
   const canAdd =
     (!hasColors || selectedColor) &&
     (!hasSizes || selectedSize) &&
-    product.stock > 0
+    currentStock > 0
 
   const handleAddToCart = async () => {
     if (!canAdd) {
