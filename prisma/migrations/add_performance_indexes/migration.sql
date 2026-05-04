@@ -15,12 +15,17 @@ CREATE INDEX IF NOT EXISTS idx_product_bestseller ON "Product"(id) WHERE "isBest
 CREATE INDEX IF NOT EXISTS idx_product_new ON "Product"(id) WHERE "isNew" = true;
 CREATE INDEX IF NOT EXISTS idx_product_limited ON "Product"(id) WHERE "isLimited" = true;
 
--- Inventory optimization
-CREATE INDEX IF NOT EXISTS idx_inventory_low_stock ON "Inventory"("productId", quantity);
+-- Inventory optimization (now per variant)
+CREATE INDEX IF NOT EXISTS idx_inventory_variant ON "Inventory"("variantId", quantity);
+
+-- Product Variant indexes
+CREATE INDEX IF NOT EXISTS idx_variant_product_active ON "ProductVariant"("productId", "isActive");
+CREATE INDEX IF NOT EXISTS idx_variant_color_size ON "ProductVariant"("productId", color, size);
 
 -- Cart performance
 CREATE INDEX IF NOT EXISTS idx_cart_items_product ON "CartItem"("productId");
 CREATE INDEX IF NOT EXISTS idx_cart_items_cart ON "CartItem"("cartId");
+CREATE INDEX IF NOT EXISTS idx_cart_items_variant ON "CartItem"("variantId");
 
 -- Order analytics
 CREATE INDEX IF NOT EXISTS idx_order_status_date ON "Order"("status", "placedAt");
@@ -52,3 +57,4 @@ ANALYZE "AuditLog";
 ANALYZE "Review";
 ANALYZE "Wishlist";
 ANALYZE "Payment";
+ANALYZE "ProductVariant";

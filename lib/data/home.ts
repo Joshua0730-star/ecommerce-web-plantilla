@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { invalidateProductsCache } from "@/lib/cache/product-cache"
 
 export type HomePageProduct = {
   id: string
@@ -31,8 +32,11 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
       isNew: true,
     },
     include: {
-      inventory: {
-        select: { quantity: true, reserved: true },
+      variants: {
+        where: { isActive: true },
+        include: {
+          inventory: { select: { quantity: true, reserved: true } },
+        },
       },
       images: {
         orderBy: { sortOrder: "asc" },
@@ -43,22 +47,31 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
     orderBy: { createdAt: "desc" },
   })
 
-  return products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    price: Number(p.price),
-    originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
-    category: p.category,
-    colors: p.colors,
-    sizes: p.sizes,
-    isNew: p.isNew,
-    isLimited: p.isLimited,
-    isBestseller: p.isBestseller,
-    stock: (p.inventory?.quantity || 0) - (p.inventory?.reserved || 0),
-    image: p.images[0]?.url || null,
-    images: p.images,
-  }))
+  return products.map((p) => {
+    const totalStock = p.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+    const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
+    const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
+
+    return {
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      price: Number(p.price),
+      originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
+      category: p.category,
+      colors,
+      sizes,
+      isNew: p.isNew,
+      isLimited: p.isLimited,
+      isBestseller: p.isBestseller,
+      stock: totalStock,
+      image: p.images[0]?.url || null,
+      images: p.images,
+    }
+  })
 }
 
 export const getTrendingProducts = async (limit: number = 4): Promise<HomePageProduct[]> => {
@@ -68,8 +81,11 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
       isBestseller: true,
     },
     include: {
-      inventory: {
-        select: { quantity: true, reserved: true },
+      variants: {
+        where: { isActive: true },
+        include: {
+          inventory: { select: { quantity: true, reserved: true } },
+        },
       },
       images: {
         orderBy: { sortOrder: "asc" },
@@ -80,22 +96,31 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
     orderBy: { createdAt: "desc" },
   })
 
-  return products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    price: Number(p.price),
-    originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
-    category: p.category,
-    colors: p.colors,
-    sizes: p.sizes,
-    isNew: p.isNew,
-    isLimited: p.isLimited,
-    isBestseller: p.isBestseller,
-    stock: (p.inventory?.quantity || 0) - (p.inventory?.reserved || 0),
-    image: p.images[0]?.url || null,
-    images: p.images,
-  }))
+  return products.map((p) => {
+    const totalStock = p.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+    const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
+    const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
+
+    return {
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      price: Number(p.price),
+      originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
+      category: p.category,
+      colors,
+      sizes,
+      isNew: p.isNew,
+      isLimited: p.isLimited,
+      isBestseller: p.isBestseller,
+      stock: totalStock,
+      image: p.images[0]?.url || null,
+      images: p.images,
+    }
+  })
 }
 
 export const getCategories = async (): Promise<CategoryData[]> => {
