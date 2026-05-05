@@ -1,10 +1,10 @@
-"use client"
-
-import { useState, useEffect } from "react"
 import Link from "next/link"
+import Image from "next/image"
+import { memo } from "react"
 import { TrendingUp, ArrowRight, Flame } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 type Product = {
   id: string
@@ -15,30 +15,56 @@ type Product = {
   category: string | null
   isBestseller: boolean
   stock: number
-  image?: string
+  image: string | null
   images: { id: string; url: string; alt: string | null; sortOrder: number }[]
 }
 
-function ProductCard({ product, rank }: { product: Product; rank: number }) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(price)
+const formatPrice = (price: number) => {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0,
+  }).format(price)
+}
+
+const TrendingCardImage = memo(function TrendingCardImage({
+  src,
+  alt,
+  productName,
+}: {
+  src: string
+  alt: string
+  productName: string
+}) {
+  if (!src) {
+    return (
+      <div className="w-full h-full bg-muted flex items-center justify-center">
+        <span className="text-muted-foreground text-sm">Sin imagen</span>
+      </div>
+    )
   }
 
-  const getMainImage = () => {
-    if (product.images && product.images.length > 0) {
-      return product.images[0].url
-    }
-    if (product.image) {
-      return product.image
-    }
-    return "/placeholder.svg"
-  }
+  return (
+    <Image
+      src={getSupabaseImageUrl(src)}
+      alt={alt || productName}
+      fill
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+      quality={85}
+      className="object-cover transition-transform duration-500 group-hover:scale-105"
+      loading="lazy"
+    />
+  )
+})
 
-  const mainImage = getMainImage()
+const TrendingProductCard = memo(function TrendingProductCard({
+  product,
+  rank,
+}: {
+  product: Product
+  rank: number
+}) {
+  const mainImage = getSupabaseImageUrl(product.images?.[0]?.url || product.image)
 
   return (
     <Link
@@ -60,17 +86,13 @@ function ProductCard({ product, rank }: { product: Product; rank: number }) {
       )}
 
       <div className="relative aspect-square overflow-hidden bg-muted">
-        <img
-          src={mainImage}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+        <TrendingCardImage src={mainImage} alt={product.name} productName={product.name} />
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
 
       <div className="p-5 space-y-2">
         <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{product.category}</div>
-        <h3 className="text-lg font-bold text-foreground group-hover:text-accent transition-colors leading-tight">
+        <h3 className="text-lg font-bold text-foreground group-hover:text-accent transition-colors leading-tight line-clamp-2">
           {product.name}
         </h3>
         <div className="flex items-center justify-between pt-1">
@@ -80,48 +102,11 @@ function ProductCard({ product, rank }: { product: Product; rank: number }) {
       </div>
     </Link>
   )
-}
+})
 
-function ProductSkeleton() {
-  return (
-    <div className="rounded-lg bg-card border border-border/50 overflow-hidden">
-      <div className="aspect-square bg-muted animate-pulse" />
-      <div className="p-5 space-y-2">
-        <div className="h-3 bg-muted animate-pulse rounded w-1/4" />
-        <div className="h-5 bg-muted animate-pulse rounded w-3/4" />
-        <div className="h-6 bg-muted animate-pulse rounded w-1/3" />
-      </div>
-    </div>
-  )
-}
+export const TrendingProductCardMemo = TrendingProductCard
 
-export function TrendingProducts() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await fetch("/api/products?limit=4&isBestseller=true", { cache: "no-store" })
-        const data = await res.json()
-
-        if (!res.ok) {
-          throw new Error("Error fetching products")
-        }
-
-        setProducts(data.products || [])
-      } catch (err) {
-        console.error("Error loading trending products:", err)
-        setError("Error al cargar productos")
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProducts()
-  }, [])
-
+export function TrendingProductsSection({ products }: { products: Product[] }) {
   return (
     <section className="py-24 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -146,26 +131,9 @@ export function TrendingProducts() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {loading ? (
-            <>
-              <ProductSkeleton />
-              <ProductSkeleton />
-              <ProductSkeleton />
-              <ProductSkeleton />
-            </>
-          ) : error ? (
-            <div className="col-span-full text-center py-8">
-              <p className="text-muted-foreground">{error}</p>
-            </div>
-          ) : products.length === 0 ? (
-            <div className="col-span-full text-center py-8">
-              <p className="text-muted-foreground">No hay productos en tendencia</p>
-            </div>
-          ) : (
-            products.map((product, index) => (
-              <ProductCard key={product.id} product={product} rank={index + 1} />
-            ))
-          )}
+          {products.map((product, index) => (
+            <TrendingProductCard key={product.id} product={product} rank={index + 1} />
+          ))}
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-border">

@@ -5,6 +5,7 @@ import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProductPriceDisplay } from "./product-display"
 import { StockIndicator } from "./product-display"
+import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import type { ProductBasic } from "@/types"
 
 export interface ProductDetail extends ProductBasic {
@@ -23,7 +24,6 @@ interface ProductInfoProps {
   quantity: number
   onQuantityChange: (quantity: number) => void
   onAddToCart: () => void
-  onAddToWishlist: () => void
 }
 
 export function ProductInfo({
@@ -33,7 +33,6 @@ export function ProductInfo({
   quantity,
   onQuantityChange,
   onAddToCart,
-  onAddToWishlist,
 }: ProductInfoProps) {
   const canAddToCart = product.stock > 0
 
@@ -126,16 +125,14 @@ export function ProductInfo({
         </Button>
 
         <div className="flex gap-3">
-          <Button
-            type="button"
-            variant="outline"
+          <WishlistButton
+            productId={product.id}
+            productName={product.name}
+            productPrice={product.price}
+            productImage={product.images?.[0]?.url}
+            className="flex-1"
             size="lg"
-            className="flex-1 bg-transparent"
-            onClick={onAddToWishlist}
-          >
-            <Heart className="mr-2 h-5 w-5" />
-            Agregar a favoritos
-          </Button>
+          />
 
           <Button type="button" variant="outline" size="lg">
             <Share2 className="h-5 w-5" />

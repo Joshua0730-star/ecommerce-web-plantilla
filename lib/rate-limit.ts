@@ -10,7 +10,7 @@ function getLimiter() {
   if (!url || !token) return null
   limiter = new Ratelimit({
     redis: new Redis({ url, token }),
-    limiter: Ratelimit.slidingWindow(10, "1 m"), // 10 requests por minuto por key
+    limiter: Ratelimit.slidingWindow(10, "1 m"),
     analytics: true,
   })
   return limiter
@@ -20,5 +20,38 @@ export async function rateLimit(key: string) {
   const rl = getLimiter()
   if (!rl) return { allowed: true, reason: "no-limiter-configured" }
   const result = await rl.limit(key)
-  return { allowed: result.success, remaining: result.remaining, reset: result.reset }
+  return {
+    success: result.success,
+    remaining: result.remaining,
+    reset: result.reset,
+    limit: 10,
+  }
+}
+
+export const rateLimits = {
+  auth: { limit: 10, window: "1 m" },
+  read: { limit: 100, window: "1 m" },
+  write: { limit: 20, window: "1 m" },
+  checkout: { limit: 5, window: "1 m" },
+  search: { limit: 30, window: "1 m" },
+}
+
+export async function getRateLimited(
+  identifier: string,
+  tier: keyof typeof rateLimits = "read"
+) {
+  const config = rateLimits[tier]
+  const key = `${tier}:${identifier}`
+
+  const rl = getLimiter()
+  if (!rl) return { success: true }
+
+  const result = await rl.limit(key)
+
+  return {
+    success: result.success,
+    remaining: result.remaining,
+    reset: result.reset,
+    limit: config.limit,
+  }
 }

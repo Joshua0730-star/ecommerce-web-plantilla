@@ -5,7 +5,7 @@ import { Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWishlist } from "@/contexts/app-context"
-import { toastSuccess, toastError } from "@/components/notifications/toast"
+import { toastSuccess, toastError, toastWithAction } from "@/components/notifications/toast"
 
 interface WishlistButtonProps {
   productId: string
@@ -80,17 +80,27 @@ export function WishlistButton({
       }
       toggleWishlist(product)
 
-      toastSuccess(
-        isWishlisted ? "Eliminado de favoritos" : "Agregado a favoritos",
-        isWishlisted
-          ? "El producto ha sido eliminado de tu lista de deseos"
-          : "El producto ha sido agregado a tu lista de deseos",
-      )
+      if (!isWishlisted) {
+        toastWithAction(
+          "success",
+          "Agregado a favoritos",
+          "/wishlist",
+          "Ver favoritos",
+          productName ? `${productName} se agregó a tus favoritos` : "El producto se agregó a tus favoritos"
+        )
+      } else {
+        toastSuccess(
+          isWishlisted ? "Eliminado de favoritos" : "Agregado a favoritos",
+          isWishlisted
+            ? "El producto ha sido eliminado de tu lista de deseos"
+            : "El producto ha sido agregado a tu lista de deseos"
+        )
+      }
     } catch (error) {
       console.error("Wishlist error:", error)
       toastError(
         "Error",
-        error instanceof Error ? error.message : "No se pudo actualizar la lista de deseos",
+        error instanceof Error ? error.message : "No se pudo actualizar la lista de deseos"
       )
     } finally {
       setIsLoading(false)

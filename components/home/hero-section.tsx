@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { ArrowRight, Star } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -77,9 +78,12 @@ export function HeroSection() {
           <div className="relative">
             <div className="relative aspect-square max-w-lg mx-auto">
               <div className="absolute inset-0 bg-gradient-to-br from-accent/20 to-transparent rounded-full blur-3xl" />
-              <img
+              <Image
                 src="/premium-black-snapback-cap-floating-with-dramatic-.jpg"
                 alt="Gorra premium Cap's Bro"
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 className="relative z-10 w-full h-full object-cover rounded-2xl product-shadow hover-lift"
               />
 

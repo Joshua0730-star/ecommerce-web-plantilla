@@ -1,12 +1,13 @@
-"use client"
-
-import { useState, useEffect } from "react"
 import Link from "next/link"
+import Image from "next/image"
+import { memo } from "react"
 import { Heart, ShoppingBag, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
+import { WishlistButton } from "@/components/wishlist/wishlist-button"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 type Product = {
   id: string
@@ -21,70 +22,99 @@ type Product = {
   isLimited: boolean
   isBestseller: boolean
   stock: number
-  image?: string
+  image: string | null
   images: { id: string; url: string; alt: string | null; sortOrder: number }[]
 }
 
-function ProductCard({ product }: { product: Product }) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(price)
+const formatPrice = (price: number) => {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0,
+  }).format(price)
+}
+
+const getDiscountPercentage = (original: number, current: number) => {
+  if (!original || original <= current) return 0
+  return Math.round(((original - current) / original) * 100)
+}
+
+const ProductCardImage = memo(function ProductCardImage({
+  src,
+  alt,
+  productName,
+}: {
+  src: string
+  alt: string
+  productName: string
+}) {
+  if (!src) {
+    return (
+      <div className="w-full h-full bg-muted flex items-center justify-center">
+        <span className="text-muted-foreground text-sm">Sin imagen</span>
+      </div>
+    )
   }
 
-  const getMainImage = () => {
-    if (product.images && product.images.length > 0) {
-      return product.images[0].url
-    }
-    if (product.image) {
-      return product.image
-    }
-    return "/placeholder.svg"
-  }
+  return (
+    <Image
+      src={getSupabaseImageUrl(src)}
+      alt={alt || productName}
+      fill
+      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+      quality={85}
+      className="object-cover transition-transform duration-500 group-hover:scale-105"
+      loading="lazy"
+    />
+  )
+})
 
-  const getDiscountPercentage = () => {
-    if (!product.originalPrice || product.originalPrice <= product.price) return 0
-    return Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-  }
-
-  const mainImage = getMainImage()
+const ProductCardBase = memo(function ProductCardBase({
+  product,
+  showQuickAdd = false,
+}: {
+  product: Product
+  showQuickAdd?: boolean
+}) {
+  const mainImage = getSupabaseImageUrl(product.images?.[0]?.url || product.image)
+  const discount = getDiscountPercentage(product.originalPrice || 0, product.price)
 
   return (
     <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift relative">
       <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-        <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-          <Heart className="h-4 w-4" />
-        </Button>
+        <WishlistButton
+          productId={product.id}
+          productName={product.name}
+          productPrice={product.price}
+          productImage={mainImage}
+          size="sm"
+        />
       </div>
 
-      <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-        <ProductQuickAdd
-          product={{
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            originalPrice: product.originalPrice,
-            stock: product.stock ?? 0,
-            image: mainImage,
-          }}
-        >
-          <Button className="w-full" size="sm">
-            <ShoppingBag className="h-4 w-4 mr-2" />
-            Agregar al carrito
-          </Button>
-        </ProductQuickAdd>
-      </div>
+      {showQuickAdd && (
+        <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+          <ProductQuickAdd
+            product={{
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              originalPrice: product.originalPrice,
+              stock: product.stock ?? 0,
+              image: mainImage,
+            }}
+          >
+            <Button className="w-full" size="sm">
+              <ShoppingBag className="h-4 w-4 mr-2" />
+              Agregar al carrito
+            </Button>
+          </ProductQuickAdd>
+        </div>
+      )}
 
       <CardContent className="p-0">
         <Link href={`/products/${product.slug || product.id}`} className="block">
           <div className="relative aspect-square overflow-hidden">
-            <img
-              src={mainImage}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
+            <ProductCardImage src={mainImage} alt={product.name} productName={product.name} />
 
             <div className="absolute top-3 left-3 flex flex-col gap-2">
               {product.isNew && (
@@ -93,10 +123,8 @@ function ProductCard({ product }: { product: Product }) {
                 </Badge>
               )}
               {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
-              {product.originalPrice && product.originalPrice > product.price && (
-                <Badge variant="secondary">
-                  -{getDiscountPercentage()}%
-                </Badge>
+              {discount > 0 && (
+                <Badge variant="secondary">-{discount}%</Badge>
               )}
             </div>
           </div>
@@ -104,13 +132,17 @@ function ProductCard({ product }: { product: Product }) {
           <div className="p-4 space-y-3">
             <div>
               <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
-              <h3 className="font-medium text-foreground group-hover:text-accent transition-colors">{product.name}</h3>
+              <h3 className="font-medium text-foreground group-hover:text-accent transition-colors line-clamp-2">
+                {product.name}
+              </h3>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="text-lg font-bold text-foreground">{formatPrice(product.price)}</span>
               {product.originalPrice && product.originalPrice > product.price && (
-                <span className="text-sm text-muted-foreground line-through">{formatPrice(product.originalPrice)}</span>
+                <span className="text-sm text-muted-foreground line-through">
+                  {formatPrice(product.originalPrice)}
+                </span>
               )}
             </div>
           </div>
@@ -118,50 +150,11 @@ function ProductCard({ product }: { product: Product }) {
       </CardContent>
     </Card>
   )
-}
+})
 
-function ProductSkeleton() {
-  return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className="aspect-square bg-muted animate-pulse" />
-        <div className="p-4 space-y-3">
-          <div className="h-3 bg-muted animate-pulse rounded w-1/3" />
-          <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-          <div className="h-5 bg-muted animate-pulse rounded w-1/4" />
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
+export const ProductCard = memo(ProductCardBase)
 
-export function FeaturedProducts() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await fetch("/api/products?limit=4&isNew=true", { cache: "no-store" })
-        const data = await res.json()
-
-        if (!res.ok) {
-          throw new Error("Error fetching products")
-        }
-
-        setProducts(data.products || [])
-      } catch (err) {
-        console.error("Error loading featured products:", err)
-        setError("Error al cargar productos")
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProducts()
-  }, [])
-
+export function FeaturedProductsSection({ products }: { products: Product[] }) {
   return (
     <section className="py-20 bg-background">
       <div className="container mx-auto px-4">
@@ -178,26 +171,9 @@ export function FeaturedProducts() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {loading ? (
-            <>
-              <ProductSkeleton />
-              <ProductSkeleton />
-              <ProductSkeleton />
-              <ProductSkeleton />
-            </>
-          ) : error ? (
-            <div className="col-span-full text-center py-8">
-              <p className="text-muted-foreground">{error}</p>
-            </div>
-          ) : products.length === 0 ? (
-            <div className="col-span-full text-center py-8">
-              <p className="text-muted-foreground">No hay productos disponibles</p>
-            </div>
-          ) : (
-            products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))
-          )}
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} showQuickAdd />
+          ))}
         </div>
 
         <div className="text-center">

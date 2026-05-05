@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Eye, Star, ShoppingCart } from "lucide-react"
 import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import Image from "next/image"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface QuickViewModalProps {
   product: {
@@ -46,9 +47,11 @@ export function QuickViewModal({ product }: QuickViewModalProps) {
           <div className="space-y-4">
             <div className="aspect-square relative overflow-hidden rounded-lg bg-neutral-100">
               <Image
-                src={product.images[selectedImage] || "/placeholder.svg"}
+                src={getSupabaseImageUrl(product.images[selectedImage])}
                 alt={product.name}
                 fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                quality={85}
                 className="object-cover"
               />
             </div>

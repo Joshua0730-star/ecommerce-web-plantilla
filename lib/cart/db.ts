@@ -46,7 +46,11 @@ export async function getCartBySession(sessionId: string): Promise<DbCart | null
               name: true,
               price: true,
               images: { take: 1, orderBy: { sortOrder: "asc" } },
-              inventory: { select: { quantity: true } },
+            },
+          },
+          variant: {
+            include: {
+              inventory: { select: { quantity: true, reserved: true } },
             },
           },
         },
@@ -71,7 +75,9 @@ export async function getCartBySession(sessionId: string): Promise<DbCart | null
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
-      stock: item.product.inventory?.quantity || 0,
+      stock: item.variant
+        ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
+        : 0,
     })),
   }
 }
@@ -92,7 +98,11 @@ export async function getCartByUser(userId: string): Promise<DbCart | null> {
               name: true,
               price: true,
               images: { take: 1, orderBy: { sortOrder: "asc" } },
-              inventory: { select: { quantity: true } },
+            },
+          },
+          variant: {
+            include: {
+              inventory: { select: { quantity: true, reserved: true } },
             },
           },
         },
@@ -118,7 +128,9 @@ export async function getCartByUser(userId: string): Promise<DbCart | null> {
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
-      stock: item.product.inventory?.quantity || 0,
+      stock: item.variant
+        ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
+        : 0,
     })),
   }
 }
@@ -161,7 +173,11 @@ export async function syncCartToDb(
                 name: true,
                 price: true,
                 images: { take: 1, orderBy: { sortOrder: "asc" } },
-                inventory: { select: { quantity: true } },
+              },
+            },
+            variant: {
+              include: {
+                inventory: { select: { quantity: true, reserved: true } },
               },
             },
           },
@@ -184,7 +200,9 @@ export async function syncCartToDb(
         selectedColor: item.selectedColor,
         selectedSize: item.selectedSize,
         quantity: item.quantity,
-        stock: item.product.inventory?.quantity || 0,
+        stock: item.variant
+          ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
+          : 0,
       })),
     }
   }
@@ -213,7 +231,11 @@ export async function syncCartToDb(
               name: true,
               price: true,
               images: { take: 1, orderBy: { sortOrder: "asc" } },
-              inventory: { select: { quantity: true } },
+            },
+          },
+          variant: {
+            include: {
+              inventory: { select: { quantity: true, reserved: true } },
             },
           },
         },
@@ -236,7 +258,9 @@ export async function syncCartToDb(
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
-      stock: item.product.inventory?.quantity || 0,
+      stock: item.variant
+        ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
+        : 0,
     })),
   }
 }
@@ -302,7 +326,11 @@ export async function mergeUserCart(
                 name: true,
                 price: true,
                 images: { take: 1, orderBy: { sortOrder: "asc" } },
-                inventory: { select: { quantity: true } },
+              },
+            },
+            variant: {
+              include: {
+                inventory: { select: { quantity: true, reserved: true } },
               },
             },
           },
@@ -334,7 +362,11 @@ export async function mergeUserCart(
                 name: true,
                 price: true,
                 images: { take: 1, orderBy: { sortOrder: "asc" } },
-                inventory: { select: { quantity: true } },
+              },
+            },
+            variant: {
+              include: {
+                inventory: { select: { quantity: true, reserved: true } },
               },
             },
           },
@@ -358,7 +390,9 @@ export async function mergeUserCart(
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
-      stock: item.product.inventory?.quantity || 0,
+      stock: item.variant
+        ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
+        : 0,
     })),
   }
 }

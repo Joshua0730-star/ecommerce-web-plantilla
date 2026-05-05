@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,6 +12,7 @@ import {
 import { ProductQuickAddDialogContent } from "./product-quick-add-dialog"
 import { toastSuccess, toastError } from "@/components/notifications/toast"
 import { addToCart } from "@/app/actions/cart"
+import { useCart } from "@/contexts/app-context"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
 import type { ProductBasic } from "@/types"
 
@@ -103,12 +104,18 @@ export function ProductQuickAdd({
   onOpenChange: setControlledOpen,
   onAdded,
 }: ProductQuickAddProps) {
+  const { addToCart: addToCartContext } = useCart()
   const [internalOpen, setInternalOpen] = useState(false)
   const [selectedColor, setSelectedColor] = useState(initialColor || "")
   const [selectedSize, setSelectedSize] = useState(initialSize || "")
   const [quantity, setQuantity] = useState(initialQuantity || 1)
   const [isAdding, setIsAdding] = useState(false)
   const [added, setAdded] = useState(false)
+
+  useEffect(() => {
+    if (initialColor) setSelectedColor(initialColor)
+    if (initialSize) setSelectedSize(initialSize)
+  }, [initialColor, initialSize])
 
   const isControlled = controlledOpen !== undefined
   const isOpen = isControlled ? controlledOpen : internalOpen
@@ -120,10 +127,19 @@ export function ProductQuickAdd({
   const hasColors = colors.length > 0
   const hasSizes = sizes.length > 0
 
+  const currentStock = (() => {
+    if (!selectedColor || !selectedSize) return product.stock
+    const color = colors.find((c) => c.id.toLowerCase() === selectedColor.toLowerCase())
+    const size = sizes.find((s) => s.id.toUpperCase() === selectedSize.toUpperCase())
+    if (!color?.available || !size?.available) return 0
+    if (!hasColors || !hasSizes) return product.stock
+    return product.stock
+  })()
+
   const canAdd =
     (!hasColors || selectedColor) &&
     (!hasSizes || selectedSize) &&
-    product.stock > 0
+    currentStock > 0
 
   const handleAddToCart = async () => {
     if (!canAdd) {
@@ -133,17 +149,41 @@ export function ProductQuickAdd({
 
     setIsAdding(true)
     try {
+      const imageUrl = product.images?.[0]?.url || product.image || ""
+      
       await addToCart({
         productId: product.id,
         name: product.name,
         price: product.price,
         originalPrice: product.originalPrice,
-        image: product.images?.[0]?.url || product.image || "",
+        image: imageUrl,
         selectedColor: selectedColor || "default",
         selectedSize: selectedSize || "default",
         quantity,
         stock: product.stock,
       })
+      
+      addToCartContext(
+        {
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          originalPrice: product.originalPrice,
+          rating: 0,
+          reviews: 0,
+          image: imageUrl,
+          images: [],
+          colors: [],
+          sizes: [],
+          description: "",
+          category: product.category || "",
+          features: [],
+        },
+        selectedColor || "default",
+        selectedSize || "default",
+        quantity
+      )
+      
       setAdded(true)
       toastSuccess("Producto agregado", `${product.name} se agregó al carrito`)
       setTimeout(() => {

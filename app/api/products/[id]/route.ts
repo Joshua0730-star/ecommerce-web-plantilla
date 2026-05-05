@@ -15,7 +15,13 @@ export async function GET(
       },
       include: {
         images: { orderBy: { sortOrder: "asc" } },
-        inventory: true,
+        variants: {
+          where: { isActive: true },
+          include: {
+            inventory: true,
+            images: { orderBy: { sortOrder: "asc" } },
+          },
+        },
         reviews: {
           where: { isApproved: true },
           orderBy: { createdAt: "desc" },
@@ -35,6 +41,31 @@ export async function GET(
       _count: { id: true },
     })
 
+    const colors = [...new Set(product.variants.filter(v => v.color).map(v => v.color!))]
+    const sizes = [...new Set(product.variants.filter(v => v.size).map(v => v.size!))]
+    const totalStock = product.variants.reduce(
+      (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+      0
+    )
+
+    const productImages = product.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt,
+      sortOrder: img.sortOrder,
+    }))
+
+    const variantImages = product.variants.flatMap((v) =>
+      v.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: img.color || v.color || null,
+        sortOrder: img.sortOrder,
+      }))
+    )
+
+    const allImages = productImages.length > 0 ? productImages : variantImages
+
     return NextResponse.json({
       id: product.id,
       sku: product.sku,
@@ -45,22 +76,16 @@ export async function GET(
       currency: product.currency,
       category: product.category,
       material: product.material,
-      colors: product.colors,
-      sizes: product.sizes,
+      colors,
+      sizes,
       features: product.features,
-      careInstructions: product.careInstructions,
       isActive: product.isActive,
       isNew: product.isNew,
       isLimited: product.isLimited,
       isBestseller: product.isBestseller,
       originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
-      stock: product.inventory?.quantity ?? 0,
-      images: product.images.map((img) => ({
-        id: img.id,
-        url: img.url,
-        alt: img.alt,
-        sortOrder: img.sortOrder,
-      })),
+      stock: totalStock,
+      images: allImages,
       reviews: product.reviews.map((r) => ({
         id: r.id,
         rating: r.rating,

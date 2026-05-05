@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import Image from "next/image"
 import { X, ShoppingBag, ArrowRight, Check, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface MiniCartItem {
   productId: string
@@ -100,10 +102,13 @@ export function MiniCart({ open, onOpenChange, item }: MiniCartProps) {
         <div className="flex-1 overflow-y-auto p-4">
           <div className="flex gap-4 p-4 bg-green-50 border border-green-200 rounded-lg">
             <div className="w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-              <img
-                src={item.image || "/placeholder.svg"}
+              <Image
+                src={getSupabaseImageUrl(item.image)}
                 alt={item.name}
-                className="w-full h-full object-cover"
+                fill
+                sizes="80px"
+                quality={60}
+                className="object-cover"
               />
             </div>
             <div className="flex-1 min-w-0">

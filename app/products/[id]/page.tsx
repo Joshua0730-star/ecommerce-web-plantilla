@@ -1,168 +1,190 @@
-"use client"
-
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { notFound } from "next/navigation"
+import { Metadata } from "next"
+import Link from "next/link"
+import { prisma } from "@/lib/prisma"
 import { Header } from "@/components/header/header"
-import { ProductGallery } from "@/components/product/product-gallery"
-import { ProductOptions } from "@/components/product/product-options"
-import { ProductInfo } from "@/components/product/product-info"
-import { ProductQuickAdd } from "@/components/product/product-quick-add"
-import { FeaturedProducts } from "@/components/home/featured-products"
-import { toastSuccess, toastError, toastWarning } from "@/components/notifications/toast"
+import { ProductDetail } from "@/components/product/product-detail"
 
-type Product = {
-  id: string
-  sku: string
-  name: string
-  slug: string
-  description: string | null
-  price: number
-  originalPrice: number | null
-  currency: string
-  category: string | null
-  material: string | null
-  colors: string[]
-  sizes: string[]
-  features: string[]
-  careInstructions: string[]
-  isNew: boolean
-  isLimited: boolean
-  isBestseller: boolean
-  stock: number
-  images: { id: string; url: string; alt: string | null; sortOrder: number }[]
-  reviews: { id: string; rating: number; comment: string | null; authorName: string; createdAt: string }[]
-  reviewsSummary: { averageRating: number; totalReviews: number }
+export const revalidate = 300
+
+interface Props {
+  params: Promise<{ id: string }>
 }
 
-export default function ProductPage({ params }: { params: { id: string } }) {
-  const router = useRouter()
-  const [product, setProduct] = useState<Product | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [selectedColor, setSelectedColor] = useState("")
-  const [selectedSize, setSelectedSize] = useState("")
-  const [quantity, setQuantity] = useState(1)
-  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false)
+type ColorOption = {
+  id: string
+  name: string
+  value: string
+  available: boolean
+  images: { id: string; url: string }[]
+}
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      setLoading(true)
-      setError(null)
+type SizeOption = {
+  id: string
+  name: string
+  available: boolean
+}
 
-      try {
-        const res = await fetch(`/api/products/${params.id}`)
-        const data = await res.json()
+type VariantWithStock = {
+  color: string | null
+  size: string | null
+  inventory: { quantity: number; reserved: number } | null
+}
 
-        if (!res.ok) {
-          throw new Error(data.error || "Product not found")
-        }
+async function getProduct(id: string) {
+  const product = await prisma.product.findFirst({
+    where: {
+      OR: [{ id }, { slug: id }],
+      isActive: true,
+    },
+    include: {
+      images: { orderBy: { sortOrder: "asc" } },
+      variants: {
+        where: { isActive: true },
+        include: {
+          inventory: true,
+          images: { orderBy: { sortOrder: "asc" } },
+        },
+      },
+      reviews: {
+        where: { isApproved: true },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: { user: { select: { name: true } } },
+      },
+      _count: { select: { reviews: true } },
+    },
+  })
 
-        setProduct(data)
-      } catch (err: any) {
-        setError(err.message || "Error loading product")
-      } finally {
-        setLoading(false)
+  if (!product) return null
+
+  const colorsMap = new Map<string, { id: string; name: string; value: string; available: boolean; images: { id: string; url: string }[] }>()
+  const sizesMap = new Map<string, SizeOption>()
+  const variantsData: { color: string; size: string; stock: number; images: { id: string; url: string }[] }[] = []
+
+  const activeVariants = product.variants || []
+  
+  activeVariants.forEach((variant) => {
+    const stock = ((variant.inventory?.quantity || 0) - (variant.inventory?.reserved || 0))
+    const variantImages = (variant.images || []).map((img) => ({ id: img.id, url: img.url }))
+
+    if (variant.color) {
+      const colorKey = variant.color.toLowerCase()
+      const existing = colorsMap.get(colorKey)
+      if (!existing || (stock > 0 && !colorsMap.get(colorKey)?.available)) {
+        colorsMap.set(colorKey, {
+          id: variant.color,
+          name: variant.color,
+          value: variant.color,
+          available: stock > 0,
+          images: variantImages.length > 0 ? variantImages : [],
+        })
+      } else if (variantImages.length > 0 && existing.images.length === 0) {
+        existing.images = variantImages
       }
     }
 
-    if (params.id) {
-      fetchProduct()
-    }
-  }, [params.id])
-
-  const handleAddToCart = async () => {
-    if (!product) return
-
-    if (product.colors.length > 0 && !selectedColor) {
-      setIsQuickAddOpen(true)
-      toastWarning("Selecciona una opción", "Por favor selecciona el color del producto")
-      return
-    }
-    if (product.sizes.length > 0 && !selectedSize) {
-      setIsQuickAddOpen(true)
-      toastWarning("Selecciona una opción", "Por favor selecciona la talla del producto")
-      return
+    if (variant.size) {
+      const sizeKey = variant.size.toUpperCase()
+      const existing = sizesMap.get(sizeKey)
+      if (!existing || (stock > 0 && !sizesMap.get(sizeKey)?.available)) {
+        sizesMap.set(sizeKey, {
+          id: variant.size.toUpperCase(),
+          name: variant.size.toUpperCase(),
+          available: stock > 0,
+        })
+      }
     }
 
-    try {
-      const { addToCart } = await import("@/app/actions/cart")
-      await addToCart({
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        originalPrice: product.originalPrice,
-        image: product.images[0]?.url || "",
-        selectedColor: selectedColor || "default",
-        selectedSize: selectedSize || "default",
-        quantity,
-        stock: product.stock,
+    if (variant.color && variant.size) {
+      variantsData.push({
+        color: variant.color,
+        size: variant.size.toUpperCase(),
+        stock,
+        images: variantImages,
       })
-      toastSuccess(
-        "Producto agregado",
-        `${product.name} (${selectedColor || "default"} - ${selectedSize || "default"}) se agregó al carrito`,
-      )
-    } catch (error) {
-      console.error("Error adding to cart:", error)
-      toastError("Error al agregar", "No se pudo agregar el producto al carrito. Intenta de nuevo.")
     }
+  })
+
+  const defaultColor = Array.from(colorsMap.values()).find((c) => c.available) || Array.from(colorsMap.values())[0]
+  const defaultSize = Array.from(sizesMap.values()).find((s) => s.available) || Array.from(sizesMap.values())[0]
+
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    category: product.category,
+    sku: product.sku,
+    price: Number(product.price),
+    originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
+    isNew: product.isNew,
+    isLimited: product.isLimited,
+    isBestseller: product.isBestseller,
+    features: product.features,
+    images: product.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt,
+    })),
+    reviews: product.reviews.map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      comment: r.comment,
+      createdAt: r.createdAt,
+      user: r.user,
+    })),
+    formattedColors: Array.from(colorsMap.values()).map((c) => ({
+      id: c.id,
+      name: c.name,
+      value: c.value,
+      available: c.available,
+      images: c.images,
+    })),
+    formattedSizes: Array.from(sizesMap.values()),
+    variantsData,
+    defaultColorId: defaultColor?.id || null,
+    defaultSizeId: defaultSize?.id || null,
+  }
+}
+
+async function getReviewsStats(productId: string) {
+  const stats = await prisma.review.aggregate({
+    where: { productId, isApproved: true },
+    _avg: { rating: true },
+    _count: { id: true },
+  })
+  return stats
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params
+  const product = await getProduct(id)
+
+  if (!product) {
+    return { title: "Producto no encontrado - CAP-BROS" }
   }
 
-  const handleQuickAddAdded = () => {
-    router.refresh()
+  return {
+    title: `${product.name} - CAP-BROS`,
+    description: product.description || `Compra ${product.name} en CAP-BROS`,
+    openGraph: {
+      title: product.name,
+      description: product.description || "",
+      images: product.images[0]?.url ? [product.images[0].url] : [],
+    },
+  }
+}
+
+export default async function ProductPage({ params }: Props) {
+  const { id } = await params
+  const product = await getProduct(id)
+
+  if (!product) {
+    notFound()
   }
 
-  const handleAddToWishlist = () => {
-    if (!product) return
-    console.log("Agregando a favoritos:", product.id)
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container mx-auto px-4 py-8">
-          <div className="grid lg:grid-cols-2 gap-12">
-            <div className="aspect-square bg-muted animate-pulse rounded-lg" />
-            <div className="space-y-4">
-              <div className="h-8 bg-muted animate-pulse rounded w-3/4" />
-              <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
-              <div className="h-20 bg-muted animate-pulse rounded" />
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !product) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center py-20">
-            <h1 className="text-2xl font-bold mb-4">Producto no encontrado</h1>
-            <p className="text-muted-foreground mb-6">{error || "El producto que buscas no existe"}</p>
-            <button onClick={() => router.push("/collections")} className="text-accent hover:underline">
-              Ver colecciones
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  const colorOptions = product.colors.map((c, i) => ({
-    id: c,
-    name: c,
-    value: c,
-    available: true,
-  }))
-
-  const sizeOptions = product.sizes.map((s) => ({
-    id: s,
-    name: s,
-    available: true,
-  }))
+  const reviewsStats = await getReviewsStats(product.id)
 
   return (
     <div className="min-h-screen bg-background">
@@ -170,13 +192,22 @@ export default function ProductPage({ params }: { params: { id: string } }) {
 
       <div className="container mx-auto px-4 py-8">
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
-          <span>Inicio</span>
+          <Link href="/" className="hover:text-foreground transition-colors">
+            Inicio
+          </Link>
           <span>/</span>
-          <span>Colecciones</span>
+          <Link href="/collections" className="hover:text-foreground transition-colors">
+            Colecciones
+          </Link>
           {product.category && (
             <>
               <span>/</span>
-              <span>{product.category}</span>
+              <Link
+                href={`/collections?category=${product.category.toLowerCase()}`}
+                className="hover:text-foreground transition-colors"
+              >
+                {product.category}
+              </Link>
             </>
           )}
           <span>/</span>
@@ -184,61 +215,49 @@ export default function ProductPage({ params }: { params: { id: string } }) {
         </nav>
 
         <div className="grid lg:grid-cols-2 gap-12 mb-20">
-          <div>
-            <ProductGallery images={product.images} productName={product.name} />
-          </div>
-
-          <div className="space-y-8">
-            <ProductInfo
-              product={{
-                id: product.id,
-                name: product.name,
-                price: product.price,
-                originalPrice: product.originalPrice,
-                description: product.description,
-                features: product.features,
-                careInstructions: product.careInstructions,
-                isNew: product.isNew,
-                stock: product.stock,
-                images: product.images,
-              }}
-              selectedColor={selectedColor}
-              selectedSize={selectedSize}
-              quantity={quantity}
-              onQuantityChange={setQuantity}
-              onAddToCart={handleAddToCart}
-              onAddToWishlist={handleAddToWishlist}
-            />
-
-            <ProductOptions
-              colors={colorOptions}
-              sizes={sizeOptions}
-              selectedColor={selectedColor}
-              selectedSize={selectedSize}
-              onColorChange={setSelectedColor}
-              onSizeChange={setSelectedSize}
-            />
-          </div>
+          <ProductDetail product={product} reviewsStats={reviewsStats} />
         </div>
 
-        <ProductQuickAdd
-          product={{
-            id: product.id,
-            name: product.name,
-            price: product.price,
-            originalPrice: product.originalPrice,
-            stock: product.stock,
-            images: product.images,
-            colors: colorOptions,
-            sizes: sizeOptions,
-          }}
-          initialColor={selectedColor}
-          initialSize={selectedSize}
-          initialQuantity={quantity}
-          open={isQuickAddOpen}
-          onOpenChange={setIsQuickAddOpen}
-          onAdded={handleQuickAddAdded}
-        />
+        {product.reviews.length > 0 && (
+          <div className="border-t pt-12">
+            <h2 className="text-2xl font-bold mb-8">Reseñas de clientes</h2>
+            <div className="grid md:grid-cols-2 gap-6">
+              {product.reviews.map((review) => (
+                <div key={review.id} className="bg-card rounded-lg p-6 border">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                        {review.user?.name?.[0] || "A"}
+                      </div>
+                      <div>
+                        <p className="font-medium">{review.user?.name || "Anónimo"}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {new Date(review.createdAt).toLocaleDateString("es-CO")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <svg
+                          key={i}
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill={i < review.rating ? "#fbbf24" : "none"}
+                          stroke={i < review.rating ? "#fbbf24" : "currentColor"}
+                          strokeWidth="2"
+                          className={`h-4 w-4 ${i < review.rating ? "text-yellow-400" : "text-muted"}`}
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      ))}
+                    </div>
+                  </div>
+                  {review.comment && <p className="text-muted-foreground">{review.comment}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -28,7 +28,10 @@ export async function GET() {
               where: { sortOrder: 0 },
               take: 1,
             },
-            inventory: true,
+            variants: {
+              where: { isActive: true },
+              include: { inventory: { select: { quantity: true, reserved: true } } },
+            },
           },
         },
       },
@@ -36,13 +39,20 @@ export async function GET() {
     })
 
     return NextResponse.json({
-      items: wishlist.map((item) => ({
-        id: item.product.id,
-        name: item.product.name,
-        price: Number(item.product.price),
-        image: item.product.images[0]?.url || null,
-        addedAt: item.createdAt,
-      })),
+      items: wishlist.map((item) => {
+        const totalStock = item.product.variants.reduce(
+          (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
+          0
+        )
+        return {
+          id: item.product.id,
+          name: item.product.name,
+          price: Number(item.product.price),
+          image: item.product.images[0]?.url || null,
+          stock: totalStock,
+          addedAt: item.createdAt,
+        }
+      }),
     })
   } catch (error) {
     console.error("Wishlist GET error:", error)

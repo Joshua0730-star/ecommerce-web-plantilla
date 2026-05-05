@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, Suspense } from "react"
+import { useState, useEffect, useMemo, useCallback, useTransition, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header/header"
 import { FilterSidebar } from "@/components/catalog/filter-sidebar"
@@ -9,6 +9,7 @@ import { SortDropdown, type SortOption } from "@/components/catalog/sort-dropdow
 import { Button } from "@/components/ui/button"
 import { Grid, List } from "lucide-react"
 import type { FilterSectionData } from "@/components/catalog/filter-sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type Product = {
   id: string
@@ -33,10 +34,9 @@ type Product = {
 type ProductsResponse = {
   products: Product[]
   pagination: {
-    total: number
-    limit: number
-    offset: number
+    nextCursor: string | null
     hasMore: boolean
+    limit: number
   }
 }
 
@@ -54,7 +54,41 @@ type FiltersResponse = {
   }
 }
 
+function FiltersSkeleton() {
+  return (
+    <div className="w-64 space-y-6">
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-24" />
+        <div className="space-y-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4 rounded" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ProductGridSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="space-y-3">
+          <Skeleton className="aspect-square w-full rounded-lg" />
+          <Skeleton className="h-3 w-1/3" />
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-5 w-1/4" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function CollectionsPage() {
+  const [isPending, startTransition] = useTransition()
   const [products, setProducts] = useState<Product[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -63,10 +97,11 @@ export default function CollectionsPage() {
   const [priceRange, setPriceRange] = useState<[number, number]>([20000, 200000])
   const [sortBy, setSortBy] = useState<SortOption>("featured")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
-  const [offset, setOffset] = useState(0)
+  const [cursor, setCursor] = useState<string | undefined>()
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [hasMore, setHasMore] = useState(false)
   const [filterData, setFilterData] = useState<FiltersResponse["filters"] | null>(null)
   const [filterMetadata, setFilterMetadata] = useState<FiltersResponse["metadata"] | null>(null)
-  const [filtersLoading, setFiltersLoading] = useState(true)
 
   const limit = 20
 
@@ -78,25 +113,29 @@ export default function CollectionsPage() {
         if (res.ok) {
           setFilterData(data.filters)
           setFilterMetadata(data.metadata)
+          setPriceRange([data.metadata.minPrice, data.metadata.maxPrice])
         }
       } catch (err) {
         console.error("Error loading filters:", err)
-      } finally {
-        setFiltersLoading(false)
       }
     }
 
     loadFilters()
   }, [])
 
-  const fetchProducts = useCallback(async (reset = false) => {
-    setLoading(true)
-    setError(null)
+  const fetchProducts = useCallback(async (reset = true) => {
+    if (reset) {
+      setLoading(true)
+      setError(null)
+    }
 
     try {
       const params = new URLSearchParams()
       params.set("limit", String(limit))
-      params.set("offset", String(reset ? 0 : offset))
+
+      if (!reset && nextCursor) {
+        params.set("cursor", nextCursor)
+      }
 
       if (selectedFilters.category?.length) {
         params.set("category", selectedFilters.category[0])
@@ -105,50 +144,77 @@ export default function CollectionsPage() {
       if (priceRange[1] < 200000) params.set("maxPrice", String(priceRange[1]))
       if (selectedFilters.isNew?.length) params.set("isNew", "true")
       if (selectedFilters.isBestseller?.length) params.set("isBestseller", "true")
+      if (sortBy !== "featured") params.set("sort", sortBy)
 
-      const res = await fetch(`/api/products?${params.toString()}`)
+      const res = await fetch(`/api/products?${params.toString()}`, {
+        cache: "no-store",
+      })
       const data: ProductsResponse = await res.json()
 
-      if (!res.ok) throw new Error(data.products ? "Error" : "Error fetching products")
+      if (!res.ok) throw new Error("Error fetching products")
 
       if (reset) {
         setProducts(data.products)
       } else {
         setProducts((prev) => [...prev, ...data.products])
       }
-      setTotal(data.pagination.total)
-      setOffset((prev) => prev + limit)
+
+      setTotal(data.products.length)
+      setNextCursor(data.pagination.nextCursor)
+      setHasMore(data.pagination.hasMore)
     } catch (err) {
       setError("Error al cargar productos")
       console.error(err)
     } finally {
       setLoading(false)
     }
-  }, [selectedFilters, priceRange, offset, limit])
+  }, [selectedFilters, priceRange, sortBy, nextCursor, limit])
 
   useEffect(() => {
-    setOffset(0)
+    setLoading(true)
     fetchProducts(true)
-  }, [selectedFilters, priceRange])
-
-  useEffect(() => {
-    fetchProducts(true)
-  }, [])
+  }, [selectedFilters, priceRange, sortBy])
 
   const handleFilterChange = (sectionId: string, optionId: string, checked: boolean) => {
-    setSelectedFilters((prev) => {
-      const sectionFilters = prev[sectionId] || []
-      if (checked) {
-        return { ...prev, [sectionId]: [optionId] }
-      } else {
-        return { ...prev, [sectionId]: sectionFilters.filter((id) => id !== optionId) }
-      }
+    startTransition(() => {
+      setSelectedFilters((prev) => {
+        const sectionFilters = prev[sectionId] || []
+        if (checked) {
+          return { ...prev, [sectionId]: [optionId] }
+        } else {
+          return { ...prev, [sectionId]: sectionFilters.filter((id) => id !== optionId) }
+        }
+      })
+      setNextCursor(null)
+    })
+  }
+
+  const handlePriceChange = (range: [number, number]) => {
+    startTransition(() => {
+      setPriceRange(range)
+      setNextCursor(null)
+    })
+  }
+
+  const handleSortChange = (newSort: SortOption) => {
+    startTransition(() => {
+      setSortBy(newSort)
+      setNextCursor(null)
     })
   }
 
   const handleClearFilters = () => {
-    setSelectedFilters({})
-    setPriceRange([filterMetadata?.minPrice ?? 20000, filterMetadata?.maxPrice ?? 200000])
+    startTransition(() => {
+      setSelectedFilters({})
+      if (filterMetadata) {
+        setPriceRange([filterMetadata.minPrice, filterMetadata.maxPrice])
+      }
+      setNextCursor(null)
+    })
+  }
+
+  const handleLoadMore = () => {
+    fetchProducts(false)
   }
 
   const sortedProducts = useMemo(() => {
@@ -169,10 +235,6 @@ export default function CollectionsPage() {
     }
     return sorted
   }, [products, sortBy])
-
-  const handleLoadMore = () => {
-    fetchProducts(false)
-  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -195,21 +257,23 @@ export default function CollectionsPage() {
         </div>
 
         <div className="flex gap-8">
-          <FilterSidebar
-            selectedFilters={selectedFilters}
-            onFilterChange={handleFilterChange}
-            onPriceChange={setPriceRange}
-            onClearFilters={handleClearFilters}
-            priceRange={priceRange}
-            filters={filterData ?? undefined}
-            metadata={filterMetadata ?? undefined}
-          />
+          <Suspense fallback={<FiltersSkeleton />}>
+            <FilterSidebar
+              selectedFilters={selectedFilters}
+              onFilterChange={handleFilterChange}
+              onPriceChange={handlePriceChange}
+              onClearFilters={handleClearFilters}
+              priceRange={priceRange}
+              filters={filterData ?? undefined}
+              metadata={filterMetadata ?? undefined}
+            />
+          </Suspense>
 
           <div className="flex-1">
             <div className="flex items-center justify-between mb-6 p-4 bg-card/50 rounded-lg border border-border/50">
               <div className="flex items-center gap-4">
                 <span className="text-sm text-muted-foreground">
-                  {total} productos encontrados
+                  {isPending ? "Cargando..." : `${products.length} productos`}
                 </span>
               </div>
 
@@ -233,13 +297,19 @@ export default function CollectionsPage() {
                   </Button>
                 </div>
 
-                <SortDropdown value={sortBy} onChange={setSortBy} />
+                <SortDropdown value={sortBy} onChange={handleSortChange} />
               </div>
             </div>
 
-            <ProductGrid products={sortedProducts} loading={loading} error={error} />
+            <Suspense fallback={<ProductGridSkeleton />}>
+              <ProductGrid
+                products={sortedProducts}
+                loading={loading || isPending}
+                error={error}
+              />
+            </Suspense>
 
-            {sortedProducts.length > 0 && !loading && (
+            {sortedProducts.length > 0 && hasMore && !loading && (
               <div className="text-center mt-12">
                 <Button variant="outline" size="lg" onClick={handleLoadMore}>
                   Cargar más productos

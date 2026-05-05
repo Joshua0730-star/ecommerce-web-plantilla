@@ -4,6 +4,7 @@ import { useComparison } from "@/contexts/app-context"
 import { Button } from "@/components/ui/button"
 import { X, Star } from "lucide-react"
 import Image from "next/image"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 export function ProductComparison() {
   const { comparison, removeFromComparison, clearComparison } = useComparison()
@@ -36,7 +37,7 @@ export function ProductComparison() {
               </button>
 
               <div className="aspect-square relative mb-3 rounded-md overflow-hidden bg-white">
-                <Image src={product.image || "/placeholder.svg"} alt={product.name} fill className="object-cover" />
+                <Image src={getSupabaseImageUrl(product.image)} alt={product.name} fill className="object-cover" />
               </div>
 
               <h4 className="font-medium text-sm mb-2 line-clamp-2">{product.name}</h4>
