@@ -1,20 +1,23 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
+import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import { formatPriceCOP } from "@/lib/utils/price"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
-import { ShoppingBag, Heart, Star } from "lucide-react"
+import { getColorHex } from "@/lib/product-colors"
+import { ShoppingBag, Heart, Star, ChevronLeft, ChevronRight } from "lucide-react"
 
 interface ColorOption {
   id: string
   name: string
   value: string
   available: boolean
+  images: { id: string; url: string }[]
 }
 
 interface SizeOption {
@@ -27,6 +30,7 @@ interface VariantStock {
   color: string
   size: string
   stock: number
+  images: { id: string; url: string }[]
 }
 
 interface Review {
@@ -67,6 +71,8 @@ interface ProductDetailProps {
 export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
   const [selectedColor, setSelectedColor] = useState(product.defaultColorId || "")
   const [selectedSize, setSelectedSize] = useState(product.defaultSizeId || "")
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [autoPlayInterval, setAutoPlayInterval] = useState<NodeJS.Timeout | null>(null)
 
   const currentVariant = product.variantsData.find(
     (v) =>
@@ -75,8 +81,19 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
   )
   const stock = currentVariant?.stock || 0
 
-  const mainImage =
-    getSupabaseImageUrl(product.images[0]?.url) || "/placeholder.svg"
+  const currentColorData = product.formattedColors.find(
+    (c) => c.id.toLowerCase() === selectedColor.toLowerCase()
+  )
+
+  const variantImages = currentColorData?.images || []
+  const productImages = product.images || []
+  const displayImages = variantImages.length > 0 ? variantImages : productImages
+  const hasVariantImages = variantImages.length > 0
+
+  const mainImage = displayImages.length > 0
+    ? getSupabaseImageUrl(displayImages[currentImageIndex]?.url)
+    : "/placeholder.svg"
+
   const hasDiscount = product.originalPrice && product.originalPrice > product.price
   const discountPercent = hasDiscount
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -85,18 +102,46 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
   const hasColors = product.formattedColors.length > 0
   const hasSizes = product.formattedSizes.length > 0
 
-  const currentColorImage = (() => {
-    if (!selectedColor) return mainImage
-    return mainImage
-  })()
+  useEffect(() => {
+    if (currentImageIndex >= displayImages.length) {
+      setCurrentImageIndex(0)
+    }
+  }, [displayImages.length])
+
+  useEffect(() => {
+    if (hasVariantImages && displayImages.length > 1) {
+      if (autoPlayInterval) clearInterval(autoPlayInterval)
+      const interval = setInterval(() => {
+        setCurrentImageIndex((prev) => (prev + 1) % displayImages.length)
+      }, 8000)
+      setAutoPlayInterval(interval)
+    }
+    return () => {
+      if (autoPlayInterval) clearInterval(autoPlayInterval)
+    }
+  }, [hasVariantImages, displayImages.length, selectedColor])
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % displayImages.length)
+  }
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length)
+  }
+
+  const handleColorChange = (colorId: string) => {
+    setSelectedColor(colorId)
+    setCurrentImageIndex(0)
+    if (autoPlayInterval) clearInterval(autoPlayInterval)
+  }
 
   return (
     <>
       <div className="space-y-4">
-        <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-          {currentColorImage ? (
+        <div className="relative aspect-square overflow-hidden rounded-lg bg-muted group">
+          {mainImage ? (
             <Image
-              src={currentColorImage}
+              src={mainImage}
               alt={product.name}
               fill
               priority
@@ -108,6 +153,24 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
               <span className="text-muted-foreground">Sin imagen</span>
             </div>
           )}
+
+          {displayImages.length > 1 && (
+            <>
+              <button
+                onClick={prevImage}
+                className="absolute left-4 top-1/2 -translate-y-1/2 h-10 w-10 bg-white/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                onClick={nextImage}
+                className="absolute right-4 top-1/2 -translate-y-1/2 h-10 w-10 bg-white/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+
           <div className="absolute top-4 left-4 flex flex-col gap-2">
             {product.isNew && (
               <Badge variant="default" className="bg-accent text-accent-foreground">
@@ -128,18 +191,25 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
               </Badge>
             </div>
           )}
+
+          {displayImages.length > 1 && (
+            <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+              {currentImageIndex + 1} / {displayImages.length}
+            </div>
+          )}
         </div>
 
-        {product.images.length > 1 && (
+        {displayImages.length > 1 && (
           <div className="grid grid-cols-4 gap-2">
-            {product.images.map((image, idx) => (
+            {displayImages.map((image, idx) => (
               <div
                 key={image.id}
+                onClick={() => setCurrentImageIndex(idx)}
                 className="relative aspect-square overflow-hidden rounded-lg bg-muted border-2 border-transparent hover:border-accent transition-colors cursor-pointer"
               >
                 <Image
                   src={getSupabaseImageUrl(image.url)}
-                  alt={image.alt || `${product.name} - ${idx + 1}`}
+                  alt={`${product.name} - ${idx + 1}`}
                   fill
                   sizes="(max-width: 1024px) 25vw, 12.5vw"
                   className="object-cover"
@@ -225,19 +295,24 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
                   )?.name || "Selecciona un color"}
                 </span>
               </h3>
+              {hasVariantImages && (
+                <span className="text-xs text-muted-foreground">
+                  Imágenes de esta variante
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap gap-3">
               {product.formattedColors.map((color) => (
                 <button
                   key={color.id}
                   disabled={!color.available}
-                  onClick={() => color.available && setSelectedColor(color.id)}
+                  onClick={() => color.available && handleColorChange(color.id)}
                   className={`relative w-12 h-12 rounded-full border-2 transition-all ${
                     selectedColor.toLowerCase() === color.id.toLowerCase()
                       ? "border-accent scale-110"
                       : "border-border hover:border-accent/50"
                   } ${!color.available ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
-                  style={{ backgroundColor: color.value }}
+                  style={{ backgroundColor: getColorHex(color.id) }}
                   title={color.name}
                 >
                   {selectedColor.toLowerCase() === color.id.toLowerCase() && (
@@ -332,10 +407,14 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             </Button>
           </ProductQuickAdd>
 
-          <Button variant="outline" size="lg">
-            <Heart className="h-5 w-5 mr-2" />
-            Agregar a favoritos
-          </Button>
+          <WishlistButton
+            productId={product.id}
+            productName={product.name}
+            productPrice={product.price}
+            productImage={product.images?.[0]?.url}
+            className="flex-1"
+            size="lg"
+          />
         </div>
 
         <div className="bg-muted/50 rounded-lg p-4 space-y-2">

@@ -12,6 +12,7 @@ import {
 import { ProductQuickAddDialogContent } from "./product-quick-add-dialog"
 import { toastSuccess, toastError } from "@/components/notifications/toast"
 import { addToCart } from "@/app/actions/cart"
+import { useCart } from "@/contexts/app-context"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
 import type { ProductBasic } from "@/types"
 
@@ -103,6 +104,7 @@ export function ProductQuickAdd({
   onOpenChange: setControlledOpen,
   onAdded,
 }: ProductQuickAddProps) {
+  const { addToCart: addToCartContext } = useCart()
   const [internalOpen, setInternalOpen] = useState(false)
   const [selectedColor, setSelectedColor] = useState(initialColor || "")
   const [selectedSize, setSelectedSize] = useState(initialSize || "")
@@ -147,17 +149,41 @@ export function ProductQuickAdd({
 
     setIsAdding(true)
     try {
+      const imageUrl = product.images?.[0]?.url || product.image || ""
+      
       await addToCart({
         productId: product.id,
         name: product.name,
         price: product.price,
         originalPrice: product.originalPrice,
-        image: product.images?.[0]?.url || product.image || "",
+        image: imageUrl,
         selectedColor: selectedColor || "default",
         selectedSize: selectedSize || "default",
         quantity,
         stock: product.stock,
       })
+      
+      addToCartContext(
+        {
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          originalPrice: product.originalPrice,
+          rating: 0,
+          reviews: 0,
+          image: imageUrl,
+          images: [],
+          colors: [],
+          sizes: [],
+          description: "",
+          category: product.category || "",
+          features: [],
+        },
+        selectedColor || "default",
+        selectedSize || "default",
+        quantity
+      )
+      
       setAdded(true)
       toastSuccess("Producto agregado", `${product.name} se agregó al carrito`)
       setTimeout(() => {

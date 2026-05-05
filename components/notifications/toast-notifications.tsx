@@ -6,6 +6,7 @@ import { useToasts } from "@/contexts/app-context"
 import { useEffect, useState } from "react"
 import { X, Check, AlertCircle, Info } from "lucide-react"
 import { cn } from "@/lib/utils"
+import Link from "next/link"
 
 export function ToastNotifications() {
   const { toasts, removeToast } = useToasts()
@@ -74,7 +75,7 @@ function ToastItem({
     const timer = setTimeout(() => {
       setIsVisible(false)
       setTimeout(() => onRemove(toast.id), 300)
-    }, toast.duration || 5000)
+    }, toast.duration || 6000)
 
     return () => clearTimeout(timer)
   }, [toast.id, toast.duration, onRemove])
@@ -92,6 +93,14 @@ function ToastItem({
         <div className="flex-1 min-w-0">
           <h4 className="font-semibold text-sm">{toast.title}</h4>
           {toast.message && <p className="text-sm opacity-90 mt-1">{toast.message}</p>}
+          {toast.actionUrl && toast.actionLabel && (
+            <Link
+              href={toast.actionUrl}
+              className="inline-block mt-2 text-sm font-medium underline hover:no-underline"
+            >
+              {toast.actionLabel}
+            </Link>
+          )}
         </div>
         <button
           onClick={() => onRemove(toast.id)}

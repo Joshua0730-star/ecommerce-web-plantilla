@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import Link from "next/link"
 import { CheckCircle, XCircle, AlertTriangle, Info, X, ShoppingBag } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -11,6 +12,8 @@ interface Toast {
   type: ToastType
   title: string
   message?: string
+  actionUrl?: string
+  actionLabel?: string
   duration?: number
 }
 
@@ -23,12 +26,32 @@ function generateToastId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
 
-export function toast(type: ToastType, title: string, message?: string, duration = 4000) {
+export function toast(type: ToastType, title: string, message?: string, duration = 6000) {
   const newToast: Toast = {
     id: generateToastId(),
     type,
     title,
     message,
+    duration,
+  }
+  toastListeners.forEach((listener) => listener(newToast))
+}
+
+export function toastWithAction(
+  type: ToastType,
+  title: string,
+  actionUrl: string,
+  actionLabel: string,
+  message?: string,
+  duration = 6000
+) {
+  const newToast: Toast = {
+    id: generateToastId(),
+    type,
+    title,
+    message,
+    actionUrl,
+    actionLabel,
     duration,
   }
   toastListeners.forEach((listener) => listener(newToast))
@@ -142,6 +165,14 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
         <div className="flex-1 min-w-0">
           <h4 className={cn("font-semibold text-sm", title)}>{toast.title}</h4>
           {toast.message && <p className={cn("text-sm mt-1", message)}>{toast.message}</p>}
+          {toast.actionUrl && toast.actionLabel && (
+            <Link
+              href={toast.actionUrl}
+              className={cn("inline-block mt-2 text-sm font-medium underline hover:no-underline", title)}
+            >
+              {toast.actionLabel}
+            </Link>
+          )}
         </div>
         <button
           onClick={handleClose}

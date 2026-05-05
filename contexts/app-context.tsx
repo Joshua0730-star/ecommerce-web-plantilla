@@ -1,7 +1,7 @@
 "use client"
 
-import type React from "react"
-import { useId } from "react"
+import type React, { useId } from "react"
+import { useEffect, useCallback } from "react"
 
 import { createContext, useContext, useReducer, type ReactNode } from "react"
 import { generateId, generateToastId } from "@/lib/utils/id"
@@ -33,6 +33,8 @@ interface Toast {
   type: "success" | "error" | "info" | "warning"
   title: string
   message?: string
+  actionUrl?: string
+  actionLabel?: string
   duration?: number
 }
 
@@ -59,6 +61,28 @@ type AppAction =
   | { type: "TOGGLE_CART" }
   | { type: "TOGGLE_MOBILE_MENU" }
 
+const CART_STORAGE_KEY = "capsbro_cart"
+const WISHLIST_STORAGE_KEY = "capsbro_wishlist"
+
+function loadFromStorage<T>(key: string, defaultValue: T): T {
+  if (typeof window === "undefined") return defaultValue
+  try {
+    const stored = localStorage.getItem(key)
+    return stored ? JSON.parse(stored) : defaultValue
+  } catch {
+    return defaultValue
+  }
+}
+
+function saveToStorage<T>(key: string, value: T): void {
+  if (typeof window === "undefined") return
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    console.error("Failed to save to localStorage")
+  }
+}
+
 const initialState: AppState = {
   cart: [],
   wishlist: [],
@@ -70,10 +94,10 @@ const initialState: AppState = {
 
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
-    case "ADD_TO_CART":
+    case "ADD_TO_CART": {
       const existingItem = state.cart.find(
         (item) =>
-          item.id === action.payload.id &&
+          item.productId === action.payload.productId &&
           item.selectedColor === action.payload.selectedColor &&
           item.selectedSize === action.payload.selectedSize,
       )
@@ -82,7 +106,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
         return {
           ...state,
           cart: state.cart.map((item) =>
-            item.id === action.payload.id &&
+            item.productId === action.payload.productId &&
             item.selectedColor === action.payload.selectedColor &&
             item.selectedSize === action.payload.selectedSize
               ? { ...item, quantity: item.quantity + action.payload.quantity }
@@ -95,35 +119,45 @@ function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         cart: [...state.cart, action.payload],
       }
+    }
 
-    case "REMOVE_FROM_CART":
+    case "REMOVE_FROM_CART": {
+      const payloadId = action.payload.split("-")[0]
+      const payloadColor = action.payload.split("-")[1]
+      const payloadSize = action.payload.split("-")[2]
+      const filtered = state.cart.filter(
+        (item) =>
+          !(
+            (item.productId === payloadId || item.id === payloadId) &&
+            item.selectedColor === payloadColor &&
+            item.selectedSize === payloadSize
+          ),
+      )
       return {
         ...state,
-        cart: state.cart.filter(
-          (item) =>
-            !(
-              item.id === action.payload.split("-")[0] &&
-              item.selectedColor === action.payload.split("-")[1] &&
-              item.selectedSize === action.payload.split("-")[2]
-            ),
-        ),
+        cart: filtered,
       }
+    }
 
-    case "UPDATE_CART_QUANTITY":
+    case "UPDATE_CART_QUANTITY": {
       return {
         ...state,
         cart: state.cart.map((item) =>
-          item.id === action.payload.id ? { ...item, quantity: action.payload.quantity } : item,
+          (item.productId === action.payload.id || item.id === action.payload.id)
+            ? { ...item, quantity: action.payload.quantity }
+            : item,
         ),
       }
+    }
 
-    case "CLEAR_CART":
+    case "CLEAR_CART": {
       return {
         ...state,
         cart: [],
       }
+    }
 
-    case "TOGGLE_WISHLIST":
+    case "TOGGLE_WISHLIST": {
       const isInWishlist = state.wishlist.some((item) => item.id === action.payload.id)
       return {
         ...state,
@@ -131,10 +165,11 @@ function appReducer(state: AppState, action: AppAction): AppState {
           ? state.wishlist.filter((item) => item.id !== action.payload.id)
           : [...state.wishlist, action.payload],
       }
+    }
 
-    case "ADD_TO_COMPARISON":
+    case "ADD_TO_COMPARISON": {
       if (state.comparison.length >= 4) {
-        return state // Max 4 products for comparison
+        return state
       }
 
       const isInComparison = state.comparison.some((item) => item.id === action.payload.id)
@@ -146,42 +181,49 @@ function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         comparison: [...state.comparison, action.payload],
       }
+    }
 
-    case "REMOVE_FROM_COMPARISON":
+    case "REMOVE_FROM_COMPARISON": {
       return {
         ...state,
         comparison: state.comparison.filter((item) => item.id !== action.payload),
       }
+    }
 
-    case "CLEAR_COMPARISON":
+    case "CLEAR_COMPARISON": {
       return {
         ...state,
         comparison: [],
       }
+    }
 
-    case "ADD_TOAST":
+    case "ADD_TOAST": {
       return {
         ...state,
         toasts: [...state.toasts, action.payload],
       }
+    }
 
-    case "REMOVE_TOAST":
+    case "REMOVE_TOAST": {
       return {
         ...state,
         toasts: state.toasts.filter((toast) => toast.id !== action.payload),
       }
+    }
 
-    case "TOGGLE_CART":
+    case "TOGGLE_CART": {
       return {
         ...state,
         isCartOpen: !state.isCartOpen,
       }
+    }
 
-    case "TOGGLE_MOBILE_MENU":
+    case "TOGGLE_MOBILE_MENU": {
       return {
         ...state,
         isMobileMenuOpen: !state.isMobileMenuOpen,
       }
+    }
 
     default:
       return state
@@ -195,6 +237,31 @@ const AppContext = createContext<{
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState)
+
+  useEffect(() => {
+    const savedCart = loadFromStorage(CART_STORAGE_KEY, [])
+    const savedWishlist = loadFromStorage(WISHLIST_STORAGE_KEY, [])
+    
+    if (savedCart.length > 0) {
+      savedCart.forEach((item: CartItem) => {
+        dispatch({ type: "ADD_TO_CART", payload: item })
+      })
+    }
+    
+    if (savedWishlist.length > 0) {
+      savedWishlist.forEach((item: Product) => {
+        dispatch({ type: "TOGGLE_WISHLIST", payload: item })
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    saveToStorage(CART_STORAGE_KEY, state.cart)
+  }, [state.cart])
+
+  useEffect(() => {
+    saveToStorage(WISHLIST_STORAGE_KEY, state.wishlist)
+  }, [state.wishlist])
 
   return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>
 }
@@ -214,6 +281,7 @@ export function useCart() {
   const addToCart = (product: Product, selectedColor: string, selectedSize: string, quantity = 1) => {
     const cartItem: CartItem = {
       ...product,
+      productId: product.id,
       quantity,
       selectedColor,
       selectedSize,
@@ -272,16 +340,31 @@ export function useWishlist() {
     dispatch({ type: "TOGGLE_WISHLIST", payload: product })
 
     const isInWishlist = state.wishlist.some((item) => item.id === product.id)
-    dispatch({
-      type: "ADD_TOAST",
-      payload: {
-        id: generateToastId(),
-        type: isInWishlist ? "info" : "success",
-        title: isInWishlist ? "Eliminado de favoritos" : "Agregado a favoritos",
-        message: `${product.name} ${isInWishlist ? "se eliminó de" : "se agregó a"} tus favoritos`,
-        duration: 3000,
-      },
-    })
+    if (isInWishlist) {
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: generateToastId(),
+          type: "info",
+          title: "Eliminado de favoritos",
+          message: `${product.name} se eliminó de tus favoritos`,
+          duration: 6000,
+        },
+      })
+    } else {
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          id: generateToastId(),
+          type: "success",
+          title: "Agregado a favoritos",
+          message: `${product.name} se agregó a tus favoritos`,
+          actionUrl: "/wishlist",
+          actionLabel: "Ver favoritos",
+          duration: 6000,
+        },
+      })
+    }
   }
 
   const isInWishlist = (productId: string) => {

@@ -1,8 +1,7 @@
+import { unstable_cache } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { instrument } from "@/lib/logger"
 import { parseCursor, encodeCursor } from "./pagination.service"
-import { CACHE_TAGS, invalidateProductsCache, invalidateProductCache } from "@/lib/cache/product-cache"
-import { cache } from "react"
 
 export interface ProductFilters {
   search?: string
@@ -86,14 +85,14 @@ async function fetchProductsFromDb(params: ProductListParams = {}) {
   return { data: processedData, nextCursor, hasMore }
 }
 
-const cachedGetProducts = cache(
-  async (params: ProductListParams = {}) => {
-    return fetchProductsFromDb(params)
-  }
+const cachedGetProducts = unstable_cache(
+  async (params: ProductListParams = {}) => fetchProductsFromDb(params),
+  ["products"],
+  { revalidate: 60, tags: ["products"] }
 )
 
 async function fetchProductBySlugFromDb(slug: string) {
-  const product = await prisma.product.findUnique({
+  return prisma.product.findUnique({
     where: { slug },
     include: {
       variants: {
@@ -129,13 +128,13 @@ async function fetchProductBySlugFromDb(slug: string) {
       },
     },
   })
-
-  return product
 }
 
-const cachedGetProductBySlug = cache(async (slug: string) => {
-  return fetchProductBySlugFromDb(slug)
-})
+const cachedGetProductBySlug = unstable_cache(
+  async (slug: string) => fetchProductBySlugFromDb(slug),
+  ["product"],
+  { revalidate: 60, tags: ["product"] }
+)
 
 async function fetchFeaturedProductsFromDb(limit: number = 6) {
   const products = await prisma.product.findMany({
@@ -175,9 +174,11 @@ async function fetchFeaturedProductsFromDb(limit: number = 6) {
   })
 }
 
-const cachedGetFeaturedProducts = cache(async (limit: number = 6) => {
-  return fetchFeaturedProductsFromDb(limit)
-})
+const cachedGetFeaturedProducts = unstable_cache(
+  async (limit: number = 6) => fetchFeaturedProductsFromDb(limit),
+  ["featured-products"],
+  { revalidate: 60, tags: ["featured-products"] }
+)
 
 async function fetchTrendingProductsFromDb(limit: number = 6) {
   const products = await prisma.product.findMany({
@@ -220,9 +221,11 @@ async function fetchTrendingProductsFromDb(limit: number = 6) {
   })
 }
 
-const cachedGetTrendingProducts = cache(async (limit: number = 6) => {
-  return fetchTrendingProductsFromDb(limit)
-})
+const cachedGetTrendingProducts = unstable_cache(
+  async (limit: number = 6) => fetchTrendingProductsFromDb(limit),
+  ["trending-products"],
+  { revalidate: 60, tags: ["trending-products"] }
+)
 
 async function fetchFiltersFromDb() {
   const [categories, priceRange, variants] = await Promise.all([
@@ -256,27 +259,26 @@ async function fetchFiltersFromDb() {
   }
 }
 
-const cachedGetFilters = cache(async () => {
-  return fetchFiltersFromDb()
-})
+const cachedGetFilters = unstable_cache(
+  async () => fetchFiltersFromDb(),
+  ["filters"],
+  { revalidate: 300, tags: ["filters"] }
+)
 
 async function fetchCategoriesFromDb() {
-  const categories = await prisma.product.groupBy({
+  return prisma.product.groupBy({
     by: ["category"],
     where: { isActive: true },
     _count: true,
     orderBy: { _count: { id: "desc" } },
   })
-
-  return categories.map((c) => ({
-    name: c.category,
-    count: c._count,
-  }))
 }
 
-const cachedGetCategories = cache(async () => {
-  return fetchCategoriesFromDb()
-})
+const cachedGetCategories = unstable_cache(
+  async () => fetchCategoriesFromDb(),
+  ["categories"],
+  { revalidate: 300, tags: ["categories"] }
+)
 
 export const productService = {
   async getProducts(params: ProductListParams = {}) {
@@ -407,5 +409,3 @@ function buildWhereClause(filters: ProductFilters) {
 
   return where
 }
-
-export { invalidateProductsCache, invalidateProductCache }
