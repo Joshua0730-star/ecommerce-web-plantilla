@@ -26,6 +26,7 @@ export function CartList({ initialItems, sessionId }: CartListProps) {
       const { updateItemQuantity } = await import("@/app/actions/cart")
       const updated = await updateItemQuantity(productId, color, size, quantity)
       setItems(updated)
+      window.dispatchEvent(new Event("cart-updated"))
     } catch (error) {
       console.error("Error updating quantity:", error)
       toastError("Error", "No se pudo actualizar la cantidad")
@@ -41,6 +42,7 @@ export function CartList({ initialItems, sessionId }: CartListProps) {
       const updated = await removeFromCart(id, color, size)
       setItems(updated)
       toastSuccess("Producto eliminado", "El producto se eliminó del carrito")
+      window.dispatchEvent(new Event("cart-updated"))
     } catch (error) {
       console.error("Error removing item:", error)
       toastError("Error", "No se pudo eliminar el producto")

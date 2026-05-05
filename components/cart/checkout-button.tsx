@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation"
 import { Loader2, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toastWarning } from "@/components/notifications/toast"
-import { useCart } from "@/contexts/app-context"
 
-export function CheckoutButton() {
+interface CheckoutButtonProps {
+  itemsCount?: number
+}
+
+export function CheckoutButton({ itemsCount = 0 }: CheckoutButtonProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
-  const { cartItemsCount } = useCart()
 
   const handleCheckout = async () => {
-    if (cartItemsCount === 0) {
-      toastWarning("Carrito vacío", "Agrega productos antes de procede al pago")
+    if (itemsCount === 0) {
+      toastWarning("Carrito vacio", "Agrega productos antes de proceder al pago")
       return
     }
 
@@ -57,9 +59,9 @@ export function CheckoutButton() {
         </>
       ) : (
         <>
-          Proceder al pago
-          <ArrowRight className="ml-2 h-4 w-4" />
-        </>
+        Proceder al pago
+        <ArrowRight className="ml-2 h-4 w-4" />
+      </>
       )}
     </Button>
   )

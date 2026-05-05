@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
-import type { CartItemData } from "@/types"
+import type { CartItemData } from "@/lib/cart/redis"
 import { removeFromCart as removeFromCartService } from "@/app/actions/cart"
 
 interface CartItemProps {
@@ -46,7 +46,8 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
   }
 
   return (
-    <article className="flex gap-4 p-4 border border-border rounded-lg bg-card">
+    <>
+      <article className="flex gap-4 p-4 border border-border rounded-lg bg-card">
       <div className="flex-shrink-0 w-24 h-24 rounded-lg overflow-hidden bg-muted relative">
         <Image
           src={getSupabaseImageUrl(item.image)}
@@ -115,7 +116,7 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
           </Button>
         </div>
 
-        <div className="text-right">
+<div className="text-right">
           <span className="text-sm text-muted-foreground">Subtotal: </span>
           <span className="font-bold">{formatPriceCOP(item.price * item.quantity)}</span>
         </div>
@@ -138,6 +139,7 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    </>
   )
 }
 

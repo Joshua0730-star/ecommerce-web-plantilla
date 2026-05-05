@@ -186,6 +186,7 @@ export function ProductQuickAdd({
       
       setAdded(true)
       toastSuccess("Producto agregado", `${product.name} se agregó al carrito`)
+      window.dispatchEvent(new Event("cart-updated"))
       setTimeout(() => {
         setAdded(false)
         setSelectedColor("")
