@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback, useTransition, Suspense } from "react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header/header"
 import { FilterSidebar } from "@/components/catalog/filter-sidebar"
@@ -242,7 +243,7 @@ export default function CollectionsPage() {
 
       <div className="container mx-auto px-4 py-8">
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
-          <span>Inicio</span>
+          <Link href="/" className="hover:text-foreground">Inicio</Link>
           <span>/</span>
           <span className="text-foreground">Colecciones</span>
         </nav>

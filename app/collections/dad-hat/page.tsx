@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
+import Link from "next/link"
 import { Header } from "@/components/header/header"
 import { FilterSidebar } from "@/components/catalog/filter-sidebar"
 import { ProductGrid } from "@/components/catalog/product-grid"
@@ -162,9 +163,9 @@ export default function DadHatPage() {
 
       <div className="container mx-auto px-4 py-8">
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
-          <span>Inicio</span>
+          <Link href="/" className="hover:text-foreground">Inicio</Link>
           <span>/</span>
-          <span>Colecciones</span>
+          <Link href="/collections" className="hover:text-foreground">Colecciones</Link>
           <span>/</span>
           <span className="text-foreground">Dad Hat</span>
         </nav>
