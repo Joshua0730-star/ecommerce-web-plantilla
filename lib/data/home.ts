@@ -36,6 +36,7 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
         where: { isActive: true },
         include: {
           inventory: { select: { quantity: true, reserved: true } },
+          images: { orderBy: { sortOrder: "asc" } },
         },
       },
       images: {
@@ -55,6 +56,24 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
     const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
     const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
 
+    const productImages = p.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt,
+      sortOrder: img.sortOrder,
+    }))
+    
+    const variantImages = p.variants.flatMap((v) =>
+      v.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: img.color || v.color || null,
+        sortOrder: img.sortOrder,
+      }))
+    )
+    
+    const allImages = productImages.length > 0 ? productImages : variantImages
+
     return {
       id: p.id,
       name: p.name,
@@ -68,8 +87,8 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
       isLimited: p.isLimited,
       isBestseller: p.isBestseller,
       stock: totalStock,
-      image: p.images[0]?.url || null,
-      images: p.images,
+      image: allImages[0]?.url || null,
+      images: allImages,
     }
   })
 }
@@ -85,6 +104,7 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
         where: { isActive: true },
         include: {
           inventory: { select: { quantity: true, reserved: true } },
+          images: { orderBy: { sortOrder: "asc" } },
         },
       },
       images: {
@@ -104,6 +124,24 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
     const colors = [...new Set(p.variants.filter(v => v.color).map(v => v.color!))]
     const sizes = [...new Set(p.variants.filter(v => v.size).map(v => v.size!))]
 
+    const productImages = p.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt,
+      sortOrder: img.sortOrder,
+    }))
+    
+    const variantImages = p.variants.flatMap((v) =>
+      v.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: img.color || v.color || null,
+        sortOrder: img.sortOrder,
+      }))
+    )
+    
+    const allImages = productImages.length > 0 ? productImages : variantImages
+
     return {
       id: p.id,
       name: p.name,
@@ -117,8 +155,8 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
       isLimited: p.isLimited,
       isBestseller: p.isBestseller,
       stock: totalStock,
-      image: p.images[0]?.url || null,
-      images: p.images,
+      image: allImages[0]?.url || null,
+      images: allImages,
     }
   })
 }
@@ -142,6 +180,11 @@ export const getCategories = async (): Promise<CategoryData[]> => {
       category: { in: categoryNames },
     },
     include: {
+      variants: {
+        include: {
+          images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        },
+      },
       images: {
         orderBy: { sortOrder: "asc" },
         take: 1,
@@ -153,7 +196,15 @@ export const getCategories = async (): Promise<CategoryData[]> => {
   for (const product of products) {
     const key = product.category?.toLowerCase()
     if (key && !categoryImages[key]) {
-      categoryImages[key] = product.images[0]?.url || ""
+      const productImage = product.images[0]?.url
+      if (productImage) {
+        categoryImages[key] = productImage
+      } else {
+        const variantImage = product.variants.flatMap(v => v.images)[0]?.url
+        if (variantImage) {
+          categoryImages[key] = variantImage
+        }
+      }
     }
   }
 

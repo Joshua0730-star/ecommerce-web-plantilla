@@ -16,13 +16,22 @@ export function invalidateProductsCache() {
   revalidateTag(CACHE_TAGS.FILTERS)
   revalidateTag(CACHE_TAGS.CATEGORIES)
   
+  revalidatePath("/products")
+  revalidatePath("/products/[id]")
   revalidatePath("/")
   revalidatePath("/collections")
 }
 
 export function invalidateProductCache(productId: string) {
-  revalidateTag(`${CACHE_TAGS.PRODUCT}:${productId}`)
+  revalidateTag(CACHE_TAGS.PRODUCTS)
+  revalidateTag(CACHE_TAGS.PRODUCT)
+  revalidateTag(CACHE_TAGS.FEATURED_PRODUCTS)
+  revalidateTag(CACHE_TAGS.TRENDING_PRODUCTS)
+  
   revalidatePath(`/products/${productId}`)
+  revalidatePath("/products")
+  revalidatePath("/")
+  revalidatePath("/collections")
 }
 
 export function invalidateAllProductCache() {
