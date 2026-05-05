@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
       isBestseller: p.isBestseller,
       isLimited: p.isLimited,
       image: p.images?.[0]?.url || null,
-      stock: (p.inventory?.quantity || 0) - (p.inventory?.reserved || 0),
+      stock: p.stock || 0,
       rating: 0,
       reviewsCount: p._count?.reviews || 0,
     }))

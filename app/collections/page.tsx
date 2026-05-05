@@ -108,7 +108,7 @@ export default function CollectionsPage() {
   useEffect(() => {
     const loadFilters = async () => {
       try {
-        const res = await fetch("/api/filters", { cache: "force-cache" })
+        const res = await fetch("/api/filters", { cache: "no-store" })
         const data: FiltersResponse = await res.json()
         if (res.ok) {
           setFilterData(data.filters)
@@ -147,8 +147,7 @@ export default function CollectionsPage() {
       if (sortBy !== "featured") params.set("sort", sortBy)
 
       const res = await fetch(`/api/products?${params.toString()}`, {
-        cache: "force-cache",
-        next: { revalidate: 60 },
+        cache: "no-store",
       })
       const data: ProductsResponse = await res.json()
 

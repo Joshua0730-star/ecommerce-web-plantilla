@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { jwtVerify } from "jose"
 
-const protectedPages = ["/account", "/checkout", "/orders", "/wishlist"]
+const protectedPages = ["/account", "/checkout", "/orders"]
 const protectedApi = ["/api/orders", "/api/payments", "/api/account", "/api/checkout", "/api/auth/me"]
 
 function isProtectedApi(path: string) {
@@ -57,7 +57,6 @@ export const config = {
     "/account/:path*",
     "/checkout/:path*",
     "/orders/:path*",
-    "/wishlist/:path*",
     "/api/orders/:path*",
     "/api/payments/:path*",
     "/api/account/:path*",

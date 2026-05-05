@@ -16,6 +16,7 @@ type ColorOption = {
   name: string
   value: string
   available: boolean
+  images: { id: string; url: string }[]
 }
 
 type SizeOption = {
@@ -42,6 +43,7 @@ async function getProduct(id: string) {
         where: { isActive: true },
         include: {
           inventory: true,
+          images: { orderBy: { sortOrder: "asc" } },
         },
       },
       reviews: {
@@ -56,12 +58,15 @@ async function getProduct(id: string) {
 
   if (!product) return null
 
-  const colorsMap = new Map<string, ColorOption>()
+  const colorsMap = new Map<string, { id: string; name: string; value: string; available: boolean; images: { id: string; url: string }[] }>()
   const sizesMap = new Map<string, SizeOption>()
-  const variantsData: { color: string; size: string; stock: number }[] = []
+  const variantsData: { color: string; size: string; stock: number; images: { id: string; url: string }[] }[] = []
 
-  product.variants.forEach((variant: VariantWithStock) => {
-    const stock = (variant.inventory?.quantity || 0) - (variant.inventory?.reserved || 0)
+  const activeVariants = product.variants || []
+  
+  activeVariants.forEach((variant) => {
+    const stock = ((variant.inventory?.quantity || 0) - (variant.inventory?.reserved || 0))
+    const variantImages = (variant.images || []).map((img) => ({ id: img.id, url: img.url }))
 
     if (variant.color) {
       const colorKey = variant.color.toLowerCase()
@@ -72,7 +77,10 @@ async function getProduct(id: string) {
           name: variant.color,
           value: variant.color,
           available: stock > 0,
+          images: variantImages.length > 0 ? variantImages : [],
         })
+      } else if (variantImages.length > 0 && existing.images.length === 0) {
+        existing.images = variantImages
       }
     }
 
@@ -93,6 +101,7 @@ async function getProduct(id: string) {
         color: variant.color,
         size: variant.size.toUpperCase(),
         stock,
+        images: variantImages,
       })
     }
   })
@@ -125,7 +134,13 @@ async function getProduct(id: string) {
       createdAt: r.createdAt,
       user: r.user,
     })),
-    formattedColors: Array.from(colorsMap.values()),
+    formattedColors: Array.from(colorsMap.values()).map((c) => ({
+      id: c.id,
+      name: c.name,
+      value: c.value,
+      available: c.available,
+      images: c.images,
+    })),
     formattedSizes: Array.from(sizesMap.values()),
     variantsData,
     defaultColorId: defaultColor?.id || null,

@@ -17,7 +17,10 @@ export async function GET(
         images: { orderBy: { sortOrder: "asc" } },
         variants: {
           where: { isActive: true },
-          include: { inventory: true },
+          include: {
+            inventory: true,
+            images: { orderBy: { sortOrder: "asc" } },
+          },
         },
         reviews: {
           where: { isApproved: true },
@@ -45,6 +48,24 @@ export async function GET(
       0
     )
 
+    const productImages = product.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      alt: img.alt,
+      sortOrder: img.sortOrder,
+    }))
+
+    const variantImages = product.variants.flatMap((v) =>
+      v.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        alt: img.color || v.color || null,
+        sortOrder: img.sortOrder,
+      }))
+    )
+
+    const allImages = productImages.length > 0 ? productImages : variantImages
+
     return NextResponse.json({
       id: product.id,
       sku: product.sku,
@@ -58,19 +79,13 @@ export async function GET(
       colors,
       sizes,
       features: product.features,
-      careInstructions: product.careInstructions,
       isActive: product.isActive,
       isNew: product.isNew,
       isLimited: product.isLimited,
       isBestseller: product.isBestseller,
       originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
       stock: totalStock,
-      images: product.images.map((img) => ({
-        id: img.id,
-        url: img.url,
-        alt: img.alt,
-        sortOrder: img.sortOrder,
-      })),
+      images: allImages,
       reviews: product.reviews.map((r) => ({
         id: r.id,
         rating: r.rating,

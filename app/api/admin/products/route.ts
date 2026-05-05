@@ -74,7 +74,6 @@ export async function POST(request: NextRequest) {
     category: body.category,
     material: body.material,
     features: body.features || [],
-    careInstructions: body.careInstructions || [],
     isActive: body.isActive ?? true,
     isNew: body.isNew ?? false,
     isLimited: body.isLimited ?? false,
@@ -167,4 +166,36 @@ export async function POST(request: NextRequest) {
   invalidateProductsCache()
 
   return NextResponse.json({ product: updatedProduct }, { status: 201 })
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 })
+  }
+
+  try {
+    const { id } = await params
+    const searchParams = new URL(request.url).searchParams
+    const hardDelete = searchParams.get("hard") === "true"
+
+    if (hardDelete) {
+      await prisma.product.delete({ where: { id } })
+    } else {
+      await prisma.product.update({
+        where: { id },
+        data: { isActive: false },
+      })
+    }
+
+    invalidateProductsCache()
+
+    return NextResponse.json({ success: true, message: hardDelete ? "Producto eliminado permanentemente" : "Producto desactivado" })
+  } catch (error) {
+    console.error("Error deleting product:", error)
+    return NextResponse.json({ error: "Error al eliminar producto" }, { status: 500 })
+  }
 }

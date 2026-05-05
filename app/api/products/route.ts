@@ -45,7 +45,10 @@ export async function GET(request: Request) {
           images: { orderBy: { sortOrder: "asc" } },
           variants: {
             where: { isActive: true },
-            include: { inventory: true },
+            include: { 
+              inventory: true,
+              images: { orderBy: { sortOrder: "asc" } },
+            },
           },
         },
       }),
@@ -60,6 +63,25 @@ export async function GET(request: Request) {
           (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
           0
         )
+        
+        const productImages = p.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          alt: img.alt,
+          sortOrder: img.sortOrder,
+        }))
+        
+        const variantImages = p.variants.flatMap((v) =>
+          v.images.map((img) => ({
+            id: img.id,
+            url: img.url,
+            alt: img.color || v.color || null,
+            sortOrder: img.sortOrder,
+          }))
+        )
+        
+        const allImages = productImages.length > 0 ? productImages : variantImages
+        
         return {
           id: p.id,
           sku: p.sku,
@@ -73,18 +95,12 @@ export async function GET(request: Request) {
           colors,
           sizes,
           features: p.features,
-          careInstructions: p.careInstructions,
           isNew: p.isNew,
           isLimited: p.isLimited,
           isBestseller: p.isBestseller,
           originalPrice: p.originalPrice ? Number(p.originalPrice) : null,
           stock,
-          images: p.images.map((img) => ({
-            id: img.id,
-            url: img.url,
-            alt: img.alt,
-            sortOrder: img.sortOrder,
-          })),
+          images: allImages,
         }
       }),
       pagination: {

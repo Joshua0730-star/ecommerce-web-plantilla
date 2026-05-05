@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { Heart, ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useWishlist, useCart } from "@/contexts/app-context"
+import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 export default function WishlistPage() {
   const { wishlist, toggleWishlist } = useWishlist()
@@ -65,11 +67,18 @@ export default function WishlistPage() {
             <Card key={product.id} className="group hover:shadow-lg transition-shadow">
               <CardContent className="p-0">
                 <div className="relative">
-                  <img
-                    src={product.image || "/placeholder.svg"}
-                    alt={product.name}
-                    className="w-full h-64 object-cover rounded-t-lg"
-                  />
+                  {product.image || product.images?.[0]?.url ? (
+                    <Image
+                      src={getSupabaseImageUrl(product.image || product.images[0].url)}
+                      alt={product.name}
+                      fill
+                      className="object-cover rounded-t-lg"
+                    />
+                  ) : (
+                    <div className="w-full h-64 bg-muted flex items-center justify-center rounded-t-lg">
+                      <span className="text-muted-foreground">Sin imagen</span>
+                    </div>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
