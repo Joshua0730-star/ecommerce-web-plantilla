@@ -52,6 +52,7 @@ type AppAction =
   | { type: "REMOVE_FROM_CART"; payload: string }
   | { type: "UPDATE_CART_QUANTITY"; payload: { id: string; quantity: number } }
   | { type: "CLEAR_CART" }
+  | { type: "SET_CART"; payload: CartItem[] }
   | { type: "TOGGLE_WISHLIST"; payload: Product }
   | { type: "ADD_TO_COMPARISON"; payload: Product }
   | { type: "REMOVE_FROM_COMPARISON"; payload: string }
@@ -154,6 +155,13 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         cart: [],
+      }
+    }
+
+    case "SET_CART": {
+      return {
+        ...state,
+        cart: action.payload,
       }
     }
 

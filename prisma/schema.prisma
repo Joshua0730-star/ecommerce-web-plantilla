@@ -261,7 +261,7 @@ model Review {
   productId  String
   userId     String?
   authorName String
-  rating     Int
+  rating     Int      @default(3)
   comment    String?
   isApproved Boolean  @default(true)
   createdAt  DateTime @default(now())
