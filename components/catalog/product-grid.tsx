@@ -2,11 +2,12 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { Heart, ShoppingBag } from "lucide-react"
+import { ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
+import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
 
 interface Product {
@@ -91,9 +92,13 @@ function ProductCard({ product }: { product: Product }) {
         </div>
 
         <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-            <Heart className="h-4 w-4" />
-          </Button>
+          <WishlistButton 
+            productId={product.id} 
+            productName={product.name}
+            productPrice={product.price}
+            productImage={mainImage}
+            size="sm" 
+          />
         </div>
 
         <div className="absolute bottom-3 left-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">

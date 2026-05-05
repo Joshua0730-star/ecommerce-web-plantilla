@@ -1,12 +1,24 @@
 "use client"
 
+import { useState } from "react"
 import Image from "next/image"
 import { Minus, Plus, X, Heart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
 import type { CartItemData } from "@/types"
+import { removeFromCart as removeFromCartService } from "@/app/actions/cart"
 
 interface CartItemProps {
   item: CartItemData
@@ -16,7 +28,22 @@ interface CartItemProps {
 }
 
 export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWishlist }: CartItemProps) {
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const discount = item.originalPrice ? calculateDiscountPercentage(item.originalPrice, item.price) : 0
+
+  const handleRemoveClick = () => {
+    setShowConfirmDialog(true)
+  }
+
+  const handleConfirmRemove = async () => {
+    try {
+      await removeFromCartService(item.productId, item.selectedColor, item.selectedSize)
+    } catch (error) {
+      console.error("Error removing from Redis:", error)
+    }
+    onRemove(item.productId)
+    setShowConfirmDialog(false)
+  }
 
   return (
     <article className="flex gap-4 p-4 border border-border rounded-lg bg-card">
@@ -46,7 +73,7 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onRemove(item.productId)}
+            onClick={handleRemoveClick}
             className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
             aria-label="Remove item"
           >
@@ -94,6 +121,23 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
         </div>
       </div>
     </article>
+
+    <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Eliminar producto</AlertDialogTitle>
+          <AlertDialogDescription>
+            Quieres eliminar "{item.name}" del carrito? Esta accion no se puede deshacer.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction onClick={handleConfirmRemove} className="bg-destructive hover:bg-destructive/90">
+            Eliminar
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
 
