@@ -72,9 +72,14 @@ export async function signAccessToken(payload: { sub: string; email: string; nam
 }
 
 export async function verifyAccessToken(token: string) {
-  const secret = getSecret("ACCESS_TOKEN_SECRET")
-  const { payload } = await jwtVerify(token, secret)
-  return payload
+  try {
+    const secret = getSecret("ACCESS_TOKEN_SECRET")
+    const { payload } = await jwtVerify(token, secret)
+    return payload
+  } catch (error) {
+    console.error("Token verification failed:", error)
+    return null
+  }
 }
 
 export async function issueAndStoreRefreshToken(userId: string, fingerprint?: string) {
@@ -139,16 +144,32 @@ export async function clearAuthCookies() {
 export async function getCurrentUserFromCookies() {
   const store = await cookies()
   const access = store.get(authCookies.access)?.value
-  if (!access) return null
+  if (!access) {
+    console.log("[Auth] No access token cookie found")
+    return null
+  }
+  
+  const payload = await verifyAccessToken(access)
+  if (!payload) {
+    console.log("[Auth] Token verification returned null")
+    return null
+  }
+  if (!payload.sub) {
+    console.log("[Auth] Token has no sub claim")
+    return null
+  }
+  
   try {
-    const payload = await verifyAccessToken(access)
-    if (!payload.sub) return null
     const user = await prisma.user.findUnique({
       where: { id: payload.sub as string },
       select: { id: true, email: true, name: true, role: true, lastLoginAt: true },
     })
+    if (!user) {
+      console.log("[Auth] User not found in database for id:", payload.sub)
+    }
     return user
-  } catch {
+  } catch (error) {
+    console.error("[Auth] Error fetching user from database:", error)
     return null
   }
 }
