@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { User, Heart, Settings, LogOut, Home } from "lucide-react"
+import { User, Heart, Settings, LogOut, Home, Package, Shield, Bell, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -18,61 +18,118 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeStyle: "short" }).format(new Date(value))
 }
 
+function GuestView() {
+  return (
+    <div className="min-h-[70vh] flex items-center justify-center">
+      <div className="max-w-2xl mx-auto text-center space-y-10">
+        <div className="relative">
+          <div className="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center border-2 border-accent/20 shadow-lg shadow-accent/10">
+            <User className="h-12 w-12 text-accent" />
+          </div>
+          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-accent animate-pulse" />
+        </div>
+
+        <div className="space-y-4">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+            Tu estilo, tu
+            <span className="block font-serif italic text-accent">espacio personal</span>
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-md mx-auto leading-relaxed">
+            Accede a tus pedidos, guarda tus gorras favoritas y disfruta de una experiencia de compra sin fricción.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <Button asChild size="lg" className="text-base px-8 group">
+            <Link href="/login?next=/account">
+              Iniciar sesión
+              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="text-base px-8">
+            <Link href="/login?next=/account">
+              Crear cuenta
+            </Link>
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t border-border/50">
+          <div className="group space-y-3 p-4 rounded-xl transition-colors hover:bg-muted/50">
+            <div className="w-12 h-12 mx-auto rounded-lg bg-accent/10 flex items-center justify-center transition-colors group-hover:bg-accent/20">
+              <Package className="h-6 w-6 text-accent" />
+            </div>
+            <h3 className="font-semibold text-sm">Seguimiento de pedidos</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Consulta el estado de tus compras en tiempo real
+            </p>
+          </div>
+
+          <div className="group space-y-3 p-4 rounded-xl transition-colors hover:bg-muted/50">
+            <div className="w-12 h-12 mx-auto rounded-lg bg-accent/10 flex items-center justify-center transition-colors group-hover:bg-accent/20">
+              <Heart className="h-6 w-6 text-accent" />
+            </div>
+            <h3 className="font-semibold text-sm">Lista de deseos</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Guarda tus gorras favoritas para después
+            </p>
+          </div>
+
+          <div className="group space-y-3 p-4 rounded-xl transition-colors hover:bg-muted/50">
+            <div className="w-12 h-12 mx-auto rounded-lg bg-accent/10 flex items-center justify-center transition-colors group-hover:bg-accent/20">
+              <Shield className="h-6 w-6 text-accent" />
+            </div>
+            <h3 className="font-semibold text-sm">Compras seguras</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Checkout rápido con tus datos guardados
+            </p>
+          </div>
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          ¿Primera vez aquí?{" "}
+          <Link href="/login?next=/account" className="text-accent hover:underline font-medium">
+            Crea tu cuenta gratis
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export default function AccountPage() {
   const router = useRouter()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [isGuest, setIsGuest] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   useEffect(() => {
     let mounted = true
 
     const loadData = async () => {
-      const timestamp = new Date().toISOString()
-      console.log(`[${timestamp}] [/account] Loading user data...`)
-      
       try {
-        console.log(`[${timestamp}] [/account] Fetching /api/auth/me with credentials: include`)
         const userRes = await fetch("/api/auth/me", { 
           cache: "no-store",
           credentials: "include",
         })
 
-        console.log(`[${timestamp}] [/account] Response status: ${userRes.status}`)
-        console.log(`[${timestamp}] [/account] Response ok: ${userRes.ok}`)
-        
-        const responseText = await userRes.text()
-        console.log(`[${timestamp}] [/account] Response body: ${responseText.substring(0, 200)}`)
-        
-        let userData: any = {}
-        try {
-          userData = JSON.parse(responseText)
-        } catch {
-          console.error(`[${timestamp}] [/account] Failed to parse response as JSON`)
-        }
+        const userData = await userRes.json().catch(() => ({}))
 
-        if (userRes.status === 401) {
-          console.log(`[${timestamp}] [/account] Got 401 - redirecting to /login`)
-          console.log(`[${timestamp}] [/account] Debug info from server:`, userData.debug)
-          router.push("/login?next=/account")
+        if (!userRes.ok || !userData?.user) {
+          if (mounted) {
+            setIsGuest(true)
+            setLoading(false)
+          }
           return
         }
 
-        if (!userRes.ok || !userData?.user) {
-          console.log(`[${timestamp}] [/account] Response not ok or no user`)
-          throw new Error(userData?.error ?? "No se pudo cargar la sesión")
-        }
-
-        console.log(`[${timestamp}] [/account] User loaded successfully:`, userData.user.email)
         if (mounted) {
           setUser(userData.user)
-          setError(null)
+          setIsGuest(false)
         }
-      } catch (fetchError: any) {
-        console.error(`[${timestamp}] [/account] Fetch error:`, fetchError.message)
+      } catch {
         if (mounted) {
-          setError(fetchError?.message ?? "No se pudo cargar la cuenta")
+          setIsGuest(true)
         }
       } finally {
         if (mounted) setLoading(false)
@@ -91,6 +148,49 @@ export default function AccountPage() {
       await fetch("/api/auth/logout", { method: "POST" })
       router.push("/login")
     })
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-16">
+          <div className="flex gap-2 mb-6">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/">
+                <Home className="h-4 w-4" />
+              </Link>
+            </Button>
+            <span className="text-muted-foreground">/</span>
+            <span className="text-foreground font-medium">Mi cuenta</span>
+          </div>
+          <div className="flex items-center justify-center min-h-[50vh]">
+            <div className="space-y-4 text-center">
+              <div className="w-12 h-12 mx-auto border-2 border-accent/30 border-t-accent rounded-full animate-spin" />
+              <p className="text-sm text-muted-foreground">Cargando tu sesión...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isGuest) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-16">
+          <div className="flex gap-2 mb-6">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/">
+                <Home className="h-4 w-4" />
+              </Link>
+            </Button>
+            <span className="text-muted-foreground">/</span>
+            <span className="text-foreground font-medium">Mi cuenta</span>
+          </div>
+          <GuestView />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -152,31 +252,23 @@ export default function AccountPage() {
                 <CardTitle>Información personal</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {loading ? (
-                  <p className="text-sm text-muted-foreground">Cargando tu sesión...</p>
-                ) : error ? (
-                  <p className="text-sm text-destructive">{error}</p>
-                ) : (
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Nombre</label>
-                      <p className="font-medium">{user?.name ?? "No disponible"}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Email</label>
-                      <p className="font-medium">{user?.email ?? "No disponible"}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Último acceso</label>
-                      <p className="font-medium">{formatDate(user?.lastLoginAt)}</p>
-                    </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Nombre</label>
+                    <p className="font-medium">{user?.name ?? "No disponible"}</p>
                   </div>
-                )}
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Email</label>
+                    <p className="font-medium">{user?.email ?? "No disponible"}</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-muted-foreground">Último acceso</label>
+                    <p className="font-medium">{formatDate(user?.lastLoginAt)}</p>
+                  </div>
+                </div>
                 <Button variant="outline">Editar información</Button>
               </CardContent>
             </Card>
-
-            
 
             <div className="grid md:grid-cols-2 gap-4">
               <Card>

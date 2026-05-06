@@ -92,9 +92,9 @@ export function HeaderClient() {
             </Button>
 
             <Button variant="ghost" size="sm" asChild>
-              <Link href="/login">
+              <Link href="/account">
                 <User className="h-5 w-5" />
-                <span className="sr-only">Iniciar sesion</span>
+                <span className="sr-only">Mi cuenta</span>
               </Link>
             </Button>
 

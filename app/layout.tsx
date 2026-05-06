@@ -1,28 +1,19 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Inter, Playfair_Display } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
+import dynamic from "next/dynamic"
 import "./globals.css"
 import { AppProvider } from "@/contexts/app-context"
-import { CartSync } from "@/components/cart/cart-sync"
 import { Header } from "@/components/header/header"
 import { Footer } from "@/components/footer/footer"
-import { ToastNotifications } from "@/components/notifications/toast-notifications"
-import { ToastContainer } from "@/components/notifications/toast"
-import { ProductComparison } from "@/components/product/product-comparison"
-import { PageTransition } from "@/components/ui/page-transition"
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
+const CartSync = dynamic(() => import("@/components/cart/cart-sync").then(mod => ({ default: mod.CartSync })), {
+  ssr: false,
 })
 
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  display: "swap",
+const GlobalComponents = dynamic(() => import("@/components/global-components").then(mod => ({ default: mod.GlobalComponents })), {
+  ssr: false,
 })
 
 export const metadata: Metadata = {
@@ -67,16 +58,23 @@ export const metadata: Metadata = {
   verification: {
     google: "google-site-verification-code",
   },
-    generator: 'v0.app'
+  generator: "v0.app",
 }
 
-function GlobalComponents() {
+function PageSkeleton() {
   return (
-    <>
-      <ToastNotifications />
-      <ToastContainer />
-      <ProductComparison />
-    </>
+    <div className="min-h-screen animate-pulse">
+      <div className="h-16 bg-muted/50" />
+      <div className="container mx-auto px-4 py-16 space-y-8">
+        <div className="h-8 bg-muted/50 rounded w-1/3" />
+        <div className="h-4 bg-muted/50 rounded w-2/3" />
+        <div className="grid grid-cols-3 gap-6 mt-12">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="aspect-[4/5] bg-muted/50 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -86,17 +84,9 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="es" className="scroll-smooth">
       <head>
-        <style dangerouslySetInnerHTML={{__html: `
-          @keyframes pageFadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-          .page-content {
-            animation: pageFadeIn 0.25s ease-out forwards;
-          }
-        `}} />
+        <link rel="preconnect" href="https://rnoytfvlqswuzmgnsads.supabase.co" />
       </head>
       <body className="font-sans antialiased">
         <AppProvider>
@@ -104,7 +94,7 @@ export default function RootLayout({
           <Header />
           <div className="min-h-screen flex flex-col">
             <main className="flex-1 page-content">
-              <Suspense fallback={null}>{children}</Suspense>
+              <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
             </main>
             <Footer />
           </div>
