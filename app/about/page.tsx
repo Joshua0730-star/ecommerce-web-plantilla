@@ -1,10 +1,22 @@
+import Link from "next/link"
+import { Home } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Award, Users, Truck, Shield } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex gap-2 mb-6">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/">
+              <Home className="h-4 w-4" />
+            </Link>
+          </Button>
+          <span className="text-muted-foreground">/</span>
+          <span className="text-foreground font-medium">Nosotros</span>
+        </div>
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-4xl font-bold tracking-tight mb-6">

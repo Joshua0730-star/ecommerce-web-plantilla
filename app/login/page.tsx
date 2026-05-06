@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -193,6 +195,13 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/40">
       <div className="container mx-auto max-w-5xl px-4 py-16 grid lg:grid-cols-2 gap-10 items-center">
         <div className="space-y-4">
+          <div className="flex gap-2 mb-2">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/">
+                <Home className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">Acceso seguro</p>
           <h1 className="text-4xl font-bold leading-tight">
             Ingresa o crea tu cuenta

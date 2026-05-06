@@ -134,7 +134,7 @@ function CartItemCard({ item, onRemove, onUpdateQuantity }: {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  </>
+    </>
   )
 }
 

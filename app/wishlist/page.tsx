@@ -5,12 +5,13 @@ import Image from "next/image"
 import { Heart, ShoppingBag } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { useWishlist, useCart } from "@/contexts/app-context"
+import { useWishlist } from "@/contexts/app-context"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { addToCart as addToCartService } from "@/app/actions/cart"
+import { toastSuccess, toastError } from "@/components/notifications/toast"
 
 export default function WishlistPage() {
   const { wishlist, toggleWishlist } = useWishlist()
-  const { addToCart } = useCart()
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat("es-CO", {
@@ -20,9 +21,30 @@ export default function WishlistPage() {
     }).format(price)
   }
 
-  const handleAddToCart = (product: any) => {
-    // Usar valores por defecto para color y talla
-    addToCart(product, product.colors[0], product.sizes[0])
+  const handleAddToCart = async (product: any) => {
+    try {
+      const color = product.colors[0] || "default"
+      const size = product.sizes[0] || "default"
+      const imageUrl = product.images?.[0]?.url || product.image || ""
+      
+      await addToCartService({
+        productId: product.id,
+        name: product.name,
+        price: product.price,
+        originalPrice: product.originalPrice,
+        image: imageUrl,
+        selectedColor: color,
+        selectedSize: size,
+        quantity: 1,
+        stock: product.stock,
+      })
+      
+      toastSuccess("Producto agregado", `${product.name} se agregó al carrito`)
+      window.dispatchEvent(new Event("cart-updated"))
+    } catch (error) {
+      console.error("Error adding to cart:", error)
+      toastError("Error al agregar", "No se pudo agregar el producto al carrito")
+    }
   }
 
   if (wishlist.length === 0) {

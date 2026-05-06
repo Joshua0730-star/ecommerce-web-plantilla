@@ -2,7 +2,6 @@ import { notFound } from "next/navigation"
 import { Metadata } from "next"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
-import { Header } from "@/components/header/header"
 import { ProductDetail } from "@/components/product/product-detail"
 
 export const revalidate = 300
@@ -188,8 +187,6 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-
       <div className="container mx-auto px-4 py-8">
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
           <Link href="/" className="hover:text-foreground transition-colors">

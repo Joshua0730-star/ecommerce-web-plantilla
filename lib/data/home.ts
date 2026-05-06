@@ -208,6 +208,17 @@ export const getCategories = async (): Promise<CategoryData[]> => {
     }
   }
 
+  const categoryDescriptions: Record<string, string> = {
+  "Snapback": "Gorras ajustables con visera plana y estilo urbano icónico",
+  "Dad Hat": "Gorras casuales con visera curva y ajuste cómodo para el día a día",
+  "Trucker": "Gorras de malla transpirable con diseño vintage americano",
+  "Fitted": "Gorras de ajuste fijo sin correa, cómodas y sleek",
+  "Bucket Hat": "Sombreros de ala ancha perfectos para protección solar",
+  "Beanie": "Gorros de punto knitted para clima frío y estilo",
+  "5 Panel": "Gorras clásicas de  paneles con diseño limpio",
+  "Camp": "Gorras estilo militar con diseño urbano moderno",
+}
+
   return categories
     .filter((c) => c.category)
     .map((c) => ({
@@ -215,6 +226,7 @@ export const getCategories = async (): Promise<CategoryData[]> => {
       slug: c.category.toLowerCase().replace(/\s+/g, "-"),
       count: c._count,
       image: categoryImages[c.category.toLowerCase()] || null,
+      description: categoryDescriptions[c.category] || `${c.category} para cualquier ocasión`,
     }))
     .slice(0, 6)
 }

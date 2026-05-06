@@ -1,4 +1,3 @@
-import { Header } from "@/components/header/header"
 import { HeroSection } from "@/components/home/hero-section"
 import { FeaturedProductsSection } from "@/components/home/featured-products"
 import { TrendingProductsSection } from "@/components/home/trending-products"
@@ -13,7 +12,6 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen">
-      <Header />
       <main>
         <HeroSection />
         <FeaturedProductsSection products={featured} />

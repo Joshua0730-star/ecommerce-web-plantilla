@@ -17,6 +17,8 @@ export interface ProductImage {
   alt: string
 }
 
+export type { CartItemData } from "@/lib/cart/redis"
+
 export interface ProductBasic {
   id: string
   name: string
@@ -31,17 +33,3 @@ export interface ProductBasic {
   isLimited?: boolean
 }
 
-export interface CartItemData {
-  id?: string
-  productId: string
-  name: string
-  price: number
-  originalPrice?: number
-  image: string
-  selectedColor: string
-  selectedSize: string
-  quantity: number
-  stock: number
-  color?: string
-  size?: string
-}

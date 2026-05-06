@@ -10,7 +10,7 @@ function getLimiter() {
   if (!url || !token) return null
   limiter = new Ratelimit({
     redis: new Redis({ url, token }),
-    limiter: Ratelimit.slidingWindow(10, "1 m"),
+    limiter: Ratelimit.slidingWindow(20, "1 m"),
     analytics: true,
   })
   return limiter
@@ -21,7 +21,7 @@ export async function rateLimit(key: string) {
   if (!rl) return { allowed: true, reason: "no-limiter-configured" }
   const result = await rl.limit(key)
   return {
-    success: result.success,
+    allowed: result.success,
     remaining: result.remaining,
     reset: result.reset,
     limit: 10,

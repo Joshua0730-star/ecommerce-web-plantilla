@@ -1,13 +1,21 @@
-"use client"
-
+import { cookies } from "next/headers"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { CartListClient } from "@/components/cart/cart-list-client"
+import { CartList } from "@/components/cart/cart-list"
 import { CheckoutButton } from "@/components/cart/checkout-button"
 import { OrderSummary } from "@/components/cart/order-summary"
+import { getCart } from "@/lib/cart/service"
+import { CART_COOKIE_NAME } from "@/lib/cart/redis"
 
-export default function CartPage() {
+export const dynamic = "force-dynamic"
+
+export default async function CartPage() {
+  const cookieStore = cookies()
+  const sessionId = cookieStore.get(CART_COOKIE_NAME)?.value
+  
+  const { items } = await getCart()
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -31,20 +39,20 @@ export default function CartPage() {
             Carrito de <span className="font-serif italic text-accent">compras</span>
           </h1>
           <p className="text-muted-foreground mt-2">
-            Los productos agregados aparecen aquí
+            Los productos agregados aparecen aqui
           </p>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
-            <CartListClient />
+            <CartList initialItems={items} sessionId={sessionId || ""} />
           </div>
 
           <div className="lg:col-span-1">
             <div className="sticky top-8">
-              <OrderSummary />
+              <OrderSummary items={items} />
               <div className="mt-4">
-                <CheckoutButton />
+                <CheckoutButton itemsCount={items.length} />
               </div>
             </div>
           </div>
