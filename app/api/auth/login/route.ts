@@ -35,6 +35,9 @@ async function syncWishlistToDb(userId: string, sessionId: string | null) {
 }
 
 export async function POST(req: NextRequest) {
+  const timestamp = new Date().toISOString()
+  console.log(`[${timestamp}] [/api/auth/login] Login request received`)
+  
   const body = await req.json().catch(() => null)
   const parsed = loginSchema.safeParse(body)
   if (!parsed.success) {
@@ -73,10 +76,30 @@ export async function POST(req: NextRequest) {
     issueAndStoreRefreshToken(user.id, fingerprint),
   ])
 
+  console.log(`[${timestamp}] [/api/auth/login] Tokens generated`)
+  console.log(`[${timestamp}] [/api/auth/login] accessToken length: ${accessToken.length}`)
+
   const sessionId = req.headers.get("cart_session") || null
   await syncWishlistToDb(user.id, sessionId)
 
-  await setAuthCookies(accessToken, refresh.refreshToken)
+  const response = NextResponse.json({ user: { email: user.email, name: user.name } })
+  
+  const cookieOpts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 120 * 60,
+  }
+  
+  response.cookies.set("access_token", accessToken, cookieOpts)
+  response.cookies.set("refresh_token", refresh.refreshToken, {
+    ...cookieOpts,
+    maxAge: 7 * 24 * 60 * 60,
+  })
+  
+  console.log(`[${timestamp}] [/api/auth/login] Cookies set directly on response`)
+  console.log(`[${timestamp}] [/api/auth/login] Set-Cookie headers:`, response.headers.getSetCookie?.().length || "N/A")
 
-  return NextResponse.json({ user: { id: user.id, email: user.email, name: user.name } })
+  return response
 }

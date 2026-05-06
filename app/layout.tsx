@@ -6,6 +6,7 @@ import { Suspense } from "react"
 import "./globals.css"
 import { AppProvider } from "@/contexts/app-context"
 import { CartSync } from "@/components/cart/cart-sync"
+import { Header } from "@/components/header/header"
 import { Footer } from "@/components/footer/footer"
 import { ToastNotifications } from "@/components/notifications/toast-notifications"
 import { ToastContainer } from "@/components/notifications/toast"
@@ -100,6 +101,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <AppProvider>
           <CartSync />
+          <Header />
           <div className="min-h-screen flex flex-col">
             <main className="flex-1 page-content">
               <Suspense fallback={null}>{children}</Suspense>

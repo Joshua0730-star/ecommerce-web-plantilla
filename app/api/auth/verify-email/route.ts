@@ -69,7 +69,22 @@ export async function POST(req: NextRequest) {
     signAccessToken({ sub: user.id, email: user.email, name: user.name }),
     issueAndStoreRefreshToken(user.id),
   ])
-  await setAuthCookies(accessToken, refresh.refreshToken)
 
-  return NextResponse.json({ message: "Correo verificado", user })
+  const response = NextResponse.json({ message: "Correo verificado", user: { email: user.email, name: user.name } })
+  
+  const cookieOpts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 120 * 60,
+  }
+  
+  response.cookies.set("access_token", accessToken, cookieOpts)
+  response.cookies.set("refresh_token", refresh.refreshToken, {
+    ...cookieOpts,
+    maxAge: 7 * 24 * 60 * 60,
+  })
+
+  return response
 }

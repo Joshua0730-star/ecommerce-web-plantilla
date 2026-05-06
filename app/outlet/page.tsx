@@ -3,12 +3,10 @@
 import Link from "next/link"
 import { Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Header } from "@/components/header/header"
 
 export default function OutletPage() {
   return (
     <div className="min-h-screen bg-background">
-      <Header />
       <div className="container mx-auto px-4 py-8">
         <div className="flex gap-2 mb-6">
           <Button variant="ghost" size="sm" asChild>

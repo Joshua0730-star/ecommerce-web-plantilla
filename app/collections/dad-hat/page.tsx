@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react"
 import Link from "next/link"
-import { Header } from "@/components/header/header"
 import { FilterSidebar } from "@/components/catalog/filter-sidebar"
 import { ProductGrid } from "@/components/catalog/product-grid"
 import { SortDropdown, type SortOption } from "@/components/catalog/sort-dropdown"
@@ -159,8 +158,6 @@ export default function DadHatPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-
       <div className="container mx-auto px-4 py-8">
         <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
           <Link href="/" className="hover:text-foreground">Inicio</Link>

@@ -5,7 +5,6 @@ import {
   findValidRefreshToken,
   rotateRefreshToken,
   signAccessToken,
-  setAuthCookies,
   clearAuthCookies,
 } from "@/lib/auth"
 import { rateLimit } from "@/lib/rate-limit"
@@ -43,7 +42,21 @@ export async function POST(req: NextRequest) {
     rotateRefreshToken(refreshToken, user.id, record.fingerprint ?? undefined),
   ])
 
-  await setAuthCookies(accessToken, rotated.refreshToken)
+  const response = NextResponse.json({ user: { email: user.email, name: user.name }, accessToken })
+  
+  const cookieOpts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: 120 * 60,
+  }
+  
+  response.cookies.set("access_token", accessToken, cookieOpts)
+  response.cookies.set("refresh_token", rotated.refreshToken, {
+    ...cookieOpts,
+    maxAge: 7 * 24 * 60 * 60,
+  })
 
-  return NextResponse.json({ user })
+  return response
 }
