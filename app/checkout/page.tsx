@@ -1,25 +1,26 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Lock } from "lucide-react"
+import { ArrowLeft, Lock, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { getCartItems, getCartSessionId, checkoutAuthCheck } from "@/app/actions/cart"
+import { getCartItems, checkoutAuthCheck } from "@/app/actions/cart"
+import { getCurrentUserFromCookies } from "@/lib/auth"
+import { ShippingForm } from "@/components/checkout/shipping-form"
+import { PaymentSummary } from "@/components/checkout/payment-summary"
 
-export default async function CheckoutPage() {
-  let items = await getCartItems()
-  const sessionId = await getCartSessionId()
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ canceled?: string }>
+}) {
+  const params = await searchParams
 
+  const items = await getCartItems()
   if (items.length === 0) {
     redirect("/cart")
   }
 
   await checkoutAuthCheck()
-
-  const subtotal = items.reduce((total, item) => total + item.price * item.quantity, 0)
-  const shipping = subtotal >= 50000 ? 0 : 8000
-  const tax = Math.round(subtotal * 0.19)
-  const total = subtotal + shipping + tax
+  const user = await getCurrentUserFromCookies()
 
   return (
     <div className="min-h-screen bg-background">
@@ -53,102 +54,32 @@ export default async function CheckoutPage() {
           </h1>
         </div>
 
+        {params.canceled && (
+          <div className="mb-6 p-4 border border-yellow-300 bg-yellow-50 dark:bg-yellow-950/30 dark:border-yellow-800 rounded-lg text-center">
+            <p className="text-sm text-yellow-800 dark:text-yellow-200">
+              El pago fue cancelado. Puedes intentarlo de nuevo cuando quieras.
+            </p>
+          </div>
+        )}
+
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2">
             <div className="bg-card border border-border rounded-lg p-6">
-              <h2 className="text-lg font-semibold mb-4">Información de envío</h2>
-              <p className="text-muted-foreground">
-                Por favor completa tu información de envío para continuar con el pedido.
-              </p>
+              <ShippingForm
+                defaultEmail={user?.email}
+                defaultName={user?.name}
+              />
             </div>
           </div>
 
           <div className="lg:col-span-1">
-            <div className="sticky top-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Resumen del pedido</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    {items.map((item) => (
-                      <div
-                        key={`${item.productId}-${item.selectedColor}-${item.selectedSize}`}
-                        className="flex items-center gap-3"
-                      >
-                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                          <img
-                            src={item.image || "/placeholder.svg"}
-                            alt={item.name}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium line-clamp-2">{item.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {item.selectedColor} • {item.selectedSize} • Cantidad: {item.quantity}
-                          </p>
-                        </div>
-                        <div className="text-sm font-medium">
-                          {new Intl.NumberFormat("es-CO", {
-                            style: "currency",
-                            currency: "COP",
-                            minimumFractionDigits: 0,
-                          }).format(item.price * item.quantity)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            <div className="sticky top-8 space-y-4">
+              <PaymentSummary items={items} />
 
-                  <Separator />
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span>
-                        {new Intl.NumberFormat("es-CO", {
-                          style: "currency",
-                          currency: "COP",
-                          minimumFractionDigits: 0,
-                        }).format(subtotal)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Envío</span>
-                      <span>
-                        {shipping === 0
-                          ? "Gratis"
-                          : new Intl.NumberFormat("es-CO", {
-                              style: "currency",
-                              currency: "COP",
-                              minimumFractionDigits: 0,
-                            }).format(shipping)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">IVA</span>
-                      <span>
-                        {new Intl.NumberFormat("es-CO", {
-                          style: "currency",
-                          currency: "COP",
-                          minimumFractionDigits: 0,
-                        }).format(tax)}
-                      </span>
-                    </div>
-                    <Separator />
-                    <div className="flex justify-between text-lg font-bold">
-                      <span>Total</span>
-                      <span>
-                        {new Intl.NumberFormat("es-CO", {
-                          style: "currency",
-                          currency: "COP",
-                          minimumFractionDigits: 0,
-                        }).format(total)}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground">
+                <ShieldCheck className="h-4 w-4" />
+                <span>Pagos procesados de forma segura por Stripe</span>
+              </div>
             </div>
           </div>
         </div>
