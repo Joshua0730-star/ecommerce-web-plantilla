@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { ipAddress } from "@vercel/functions";
 import { z } from "zod"
 import { createHash } from "crypto"
 import { prisma } from "@/lib/prisma"
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { email, code } = parsed.data
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.ip ?? "unknown"
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
   const { allowed } = await rateLimit(`verify:${email}:${ip}`)
   if (!allowed) {
     return NextResponse.json({ error: "Demasiados intentos" }, { status: 429 })

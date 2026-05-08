@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { prisma } from "@/lib/prisma"
 import { jwtVerify } from "jose"
+import { prisma } from "@/lib/prisma"
+import {
+  findValidRefreshToken,
+  authCookies,
+} from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
 
@@ -25,26 +29,40 @@ export async function GET(req: NextRequest) {
   try {
     const cookieHeader = req.headers.get("cookie") || ""
     const cookies = parseCookies(cookieHeader)
-    const accessToken = cookies["access_token"]
 
-    if (!accessToken) {
-      return NextResponse.json({ authenticated: false }, { status: 401 })
+    const accessToken = cookies[authCookies.access]
+    const refreshToken = cookies[authCookies.refresh]
+
+    let payload: { sub: string; email: string; name: string } | null = null
+
+    if (accessToken) {
+      try {
+        const result = await jwtVerify(accessToken, getSecret())
+        payload = result.payload as { sub: string; email: string; name: string }
+      } catch {
+        // Access token expired/invalid - try refresh token
+      }
     }
 
-    let payload: any
-    try {
-      const result = await jwtVerify(accessToken, getSecret())
-      payload = result.payload
-    } catch {
-      return NextResponse.json({ authenticated: false }, { status: 401 })
+    if (!payload && refreshToken) {
+      const record = await findValidRefreshToken(refreshToken)
+      if (record) {
+        const user = await prisma.user.findUnique({
+          where: { id: record.userId },
+          select: { id: true, email: true, name: true },
+        })
+        if (user) {
+          payload = { sub: user.id, email: user.email, name: user.name }
+        }
+      }
     }
 
-    if (!payload?.sub) {
+    if (!payload) {
       return NextResponse.json({ authenticated: false }, { status: 401 })
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: payload.sub as string },
+      where: { id: payload.sub },
       select: { email: true, name: true },
     })
 

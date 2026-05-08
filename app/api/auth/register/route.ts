@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { ipAddress } from "@vercel/functions";
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { hashPassword, signAccessToken, issueAndStoreRefreshToken, setAuthCookies } from "@/lib/auth"
@@ -16,7 +17,7 @@ const VERIFICATION_TTL_MINUTES = 15
 
 function clientId(req: NextRequest) {
   const ua = req.headers.get("user-agent") ?? ""
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.ip ?? "unknown"
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
   return { ip, fingerprint: createHash("sha256").update(`${ip}|${ua}`).digest("hex") }
 }
 
@@ -35,7 +36,10 @@ export async function POST(req: NextRequest) {
 
   const { email, name, password } = parsed.data
 
-  const { ip, fingerprint } = clientId(req)
+  const {
+    fingerprint
+  } = clientId(req)
+  const ip = ipAddress(req);
   const { allowed } = await rateLimit(`register:${email}:${ip}`)
   if (!allowed) {
     return NextResponse.json({ error: "Demasiados intentos. Intenta más tarde." }, { status: 429 })

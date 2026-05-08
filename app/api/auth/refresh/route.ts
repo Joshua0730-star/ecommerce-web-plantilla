@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { ipAddress } from "@vercel/functions";
 import { prisma } from "@/lib/prisma"
 import {
   authCookies,
@@ -10,7 +11,7 @@ import {
 import { rateLimit } from "@/lib/rate-limit"
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.ip ?? "unknown"
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
   const limit = await rateLimit(`refresh:${ip}`)
   if (!limit.allowed) {
     return NextResponse.json({ error: "Demasiadas solicitudes de sesión" }, { status: 429 })

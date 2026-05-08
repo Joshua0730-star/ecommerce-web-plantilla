@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { ipAddress } from "@vercel/functions";
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { verifyPassword, signAccessToken, issueAndStoreRefreshToken, setAuthCookies } from "@/lib/auth"
@@ -12,7 +13,7 @@ const loginSchema = z.object({
 
 function clientId(req: NextRequest) {
   const ua = req.headers.get("user-agent") ?? ""
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.ip ?? "unknown"
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
   return { ip, fingerprint: createHash("sha256").update(`${ip}|${ua}`).digest("hex") }
 }
 
@@ -37,7 +38,7 @@ async function syncWishlistToDb(userId: string, sessionId: string | null) {
 export async function POST(req: NextRequest) {
   const timestamp = new Date().toISOString()
   console.log(`[${timestamp}] [/api/auth/login] Login request received`)
-  
+
   const body = await req.json().catch(() => null)
   const parsed = loginSchema.safeParse(body)
   if (!parsed.success) {
@@ -45,7 +46,10 @@ export async function POST(req: NextRequest) {
   }
 
   const { email, password } = parsed.data
-  const { ip, fingerprint } = clientId(req)
+  const {
+    fingerprint
+  } = clientId(req)
+  const ip = ipAddress(req);
   const { allowed } = await rateLimit(`login:${email}:${ip}`)
   if (!allowed) {
     return NextResponse.json({ error: "Demasiados intentos. Intenta más tarde." }, { status: 429 })
@@ -83,7 +87,7 @@ export async function POST(req: NextRequest) {
   await syncWishlistToDb(user.id, sessionId)
 
   const response = NextResponse.json({ user: { email: user.email, name: user.name } })
-  
+
   const cookieOpts = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -91,13 +95,13 @@ export async function POST(req: NextRequest) {
     path: "/",
     maxAge: 120 * 60,
   }
-  
+
   response.cookies.set("access_token", accessToken, cookieOpts)
   response.cookies.set("refresh_token", refresh.refreshToken, {
     ...cookieOpts,
     maxAge: 7 * 24 * 60 * 60,
   })
-  
+
   console.log(`[${timestamp}] [/api/auth/login] Cookies set directly on response`)
   console.log(`[${timestamp}] [/api/auth/login] Set-Cookie headers:`, response.headers.getSetCookie?.().length || "N/A")
 

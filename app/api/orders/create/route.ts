@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { ipAddress } from "@vercel/functions";
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUserFromCookies } from "@/lib/auth"
@@ -198,7 +199,7 @@ export async function POST(request: NextRequest) {
         data: {
           userId: user.id,
           action: "ORDER_CREATED",
-          ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? request.ip ?? null,
+          ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(request) ?? null,
           userAgent: request.headers.get("user-agent") ?? null,
         },
       })
