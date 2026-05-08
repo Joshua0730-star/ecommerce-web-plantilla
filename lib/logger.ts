@@ -12,6 +12,7 @@ export const logger = pino({
           translateTime: 'SYS:standard',
           ignore: 'pid,hostname',
           singleLine: false,
+          worker: false,
         },
       }
     : undefined,

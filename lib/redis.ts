@@ -1,10 +1,22 @@
 import { Redis } from "@upstash/redis"
 
-const url = process.env.UPSTASH_REDIS_REST_URL
-const token = process.env.UPSTASH_REDIS_REST_TOKEN
+let _redis: Redis | null = null
 
-if (!url || !token) {
-  throw new Error("Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN")
+export function getRedis(): Redis {
+  if (_redis) return _redis
+
+  const url = process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN
+
+  if (!url || !token) {
+    throw new Error(
+      "Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN. " +
+      "Check your .env file."
+    )
+  }
+
+  _redis = new Redis({ url, token })
+  return _redis
 }
 
-export const redis = new Redis({ url, token })
+export const redis = getRedis()

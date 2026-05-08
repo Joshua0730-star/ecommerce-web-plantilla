@@ -1,10 +1,9 @@
 "use client"
 
-import type React, { useId } from "react"
-import { useEffect, useCallback } from "react"
-
+import type React from "react"
+import { useEffect } from "react"
 import { createContext, useContext, useReducer, type ReactNode } from "react"
-import { generateId, generateToastId } from "@/lib/utils/id"
+import { generateToastId } from "@/lib/utils/id"
 
 interface Product {
   id: string
@@ -54,6 +53,7 @@ type AppAction =
   | { type: "CLEAR_CART" }
   | { type: "SET_CART"; payload: CartItem[] }
   | { type: "TOGGLE_WISHLIST"; payload: Product }
+  | { type: "SET_WISHLIST"; payload: Product[] }
   | { type: "ADD_TO_COMPARISON"; payload: Product }
   | { type: "REMOVE_FROM_COMPARISON"; payload: string }
   | { type: "CLEAR_COMPARISON" }
@@ -175,6 +175,13 @@ function appReducer(state: AppState, action: AppAction): AppState {
       }
     }
 
+    case "SET_WISHLIST": {
+      return {
+        ...state,
+        wishlist: action.payload,
+      }
+    }
+
     case "ADD_TO_COMPARISON": {
       if (state.comparison.length >= 4) {
         return state
@@ -257,9 +264,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     
     if (savedWishlist.length > 0) {
-      savedWishlist.forEach((item: Product) => {
-        dispatch({ type: "TOGGLE_WISHLIST", payload: item })
-      })
+      dispatch({ type: "SET_WISHLIST", payload: savedWishlist })
     }
   }, [])
 

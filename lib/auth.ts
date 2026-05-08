@@ -1,4 +1,4 @@
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { SignJWT, jwtVerify } from "jose"
 import { randomBytes, createHash, scrypt as scryptCallback, timingSafeEqual } from "crypto"
 import { promisify } from "util"
@@ -144,34 +144,49 @@ export async function clearAuthCookies() {
 export async function getCurrentUserFromCookies() {
   const store = await cookies()
   const access = store.get(authCookies.access)?.value
-  if (!access) {
-    console.log("[Auth] No access token cookie found")
-    return null
+
+  if (access) {
+    const payload = await verifyAccessToken(access)
+    if (payload?.sub) {
+      try {
+        const user = await prisma.user.findUnique({
+          where: { id: payload.sub as string },
+          select: { id: true, email: true, name: true, role: true, lastLoginAt: true },
+        })
+        if (user) return user
+      } catch (error) {
+        console.error("[Auth] Error fetching user:", error)
+      }
+    }
   }
-  
-  const payload = await verifyAccessToken(access)
-  if (!payload) {
-    console.log("[Auth] Token verification returned null")
-    return null
-  }
-  if (!payload.sub) {
-    console.log("[Auth] Token has no sub claim")
-    return null
-  }
-  
+
+  const refreshToken = store.get(authCookies.refresh)?.value
+  if (!refreshToken) return null
+
   try {
+    const record = await findValidRefreshToken(refreshToken)
+    if (!record) return null
+
     const user = await prisma.user.findUnique({
-      where: { id: payload.sub as string },
+      where: { id: record.userId },
       select: { id: true, email: true, name: true, role: true, lastLoginAt: true },
     })
-    if (!user) {
-      console.log("[Auth] User not found in database for id:", payload.sub)
-    }
+    if (!user) return null
+
     return user
   } catch (error) {
-    console.error("[Auth] Error fetching user from database:", error)
+    console.error("[Auth] Refresh failed:", error)
     return null
   }
+}
+
+export async function requireAuth() {
+  const user = await getCurrentUserFromCookies()
+  if (!user) {
+    const { NextResponse } = await import("next/server")
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+  return user
 }
 
 export async function requireAdmin() {
@@ -185,5 +200,5 @@ export async function requireAdmin() {
 const CART_COOKIE_NAME = "cart_session"
 
 export function getSessionId(headersList: Awaited<ReturnType<typeof headers>>): string | null {
-  return headersList.get(CART_COOKIE_NAME)?.value || null
+  return headersList.get(CART_COOKIE_NAME) || null
 }
