@@ -1,16 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Loader2, CreditCard, ArrowRight } from "lucide-react"
+import { Loader2, CreditCard, ArrowRight, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useToast } from "@/hooks/use-toast"
 import { createCheckoutSession, type ShippingData } from "@/app/actions/checkout"
 
 const shippingSchema = z.object({
@@ -20,9 +18,9 @@ const shippingSchema = z.object({
   phone: z.string().min(5, "Teléfono requerido").max(30),
   address: z.string().min(5, "Dirección requerida").max(200),
   city: z.string().min(2, "Ciudad requerida").max(100),
-  state: z.string().min(2).max(100).optional().default("N/A"),
+  state: z.string().max(100).optional().default(""),
   zipCode: z.string().max(20).optional().default(""),
-  country: z.string().min(2).max(60).default("CO"),
+  country: z.string().max(60).optional().default("CO"),
   notes: z.string().max(500).optional(),
 })
 
@@ -35,8 +33,7 @@ interface ShippingFormProps {
 
 export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const { toast } = useToast()
-  const router = useRouter()
+  const [serverError, setServerError] = useState<string | null>(null)
 
   const {
     register,
@@ -49,38 +46,46 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
       lastName: defaultName?.split(" ").slice(1).join(" ") || "",
       email: defaultEmail || "",
       country: "CO",
+      state: "",
+      zipCode: "",
     },
   })
 
   const onSubmit = async (data: FormData) => {
     setIsLoading(true)
+    setServerError(null)
 
     try {
       const result = await createCheckoutSession(data as ShippingData)
 
       if (!result.success) {
-        toast({
-          title: "Error",
-          description: result.error,
-          variant: "destructive",
-        })
+        setServerError(result.error)
         setIsLoading(false)
         return
       }
 
       window.location.href = result.checkoutUrl
-    } catch {
-      toast({
-        title: "Error",
-        description: "Ocurrió un error inesperado. Intenta de nuevo.",
-        variant: "destructive",
-      })
+    } catch (err) {
+      console.error("Checkout error:", err)
+      setServerError(
+        err instanceof Error ? err.message : "Error inesperado. Intenta de nuevo."
+      )
       setIsLoading(false)
     }
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {serverError && (
+        <div className="flex items-start gap-3 p-4 border border-destructive/50 bg-destructive/10 rounded-lg">
+          <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-medium text-destructive">Error</p>
+            <p className="text-sm text-destructive/80">{serverError}</p>
+          </div>
+        </div>
+      )}
+
       <div>
         <h2 className="text-lg font-semibold mb-4">Información de contacto</h2>
         <div className="grid sm:grid-cols-2 gap-4">

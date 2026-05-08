@@ -19,17 +19,20 @@ import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
 import type { CartItemData } from "@/lib/cart/redis"
 import { removeFromCart as removeFromCartService } from "@/app/actions/cart"
+import { useWishlist } from "@/contexts/app-context"
+import { cn } from "@/lib/utils"
 
 interface CartItemProps {
   item: CartItemData
   onUpdateQuantity: (id: string, quantity: number) => void
   onRemove: (id: string) => void
-  onMoveToWishlist: (id: string) => void
 }
 
-export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWishlist }: CartItemProps) {
+export function CartItemComponent({ item, onUpdateQuantity, onRemove }: CartItemProps) {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const discount = item.originalPrice ? calculateDiscountPercentage(item.originalPrice, item.price) : 0
+  const { isInWishlist, toggleWishlist } = useWishlist()
+  const wishlisted = isInWishlist(item.productId)
 
   const handleRemoveClick = () => {
     setShowConfirmDialog(true)
@@ -43,6 +46,24 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
     }
     onRemove(item.productId)
     setShowConfirmDialog(false)
+  }
+
+  const handleToggleWishlist = () => {
+    toggleWishlist({
+      id: item.productId,
+      name: item.name,
+      price: item.price,
+      originalPrice: item.originalPrice,
+      image: item.image,
+      rating: 0,
+      reviews: 0,
+      description: "",
+      category: "",
+      features: [],
+      images: [],
+      colors: [],
+      sizes: [],
+    })
   }
 
   return (
@@ -108,11 +129,16 @@ export function CartItemComponent({ item, onUpdateQuantity, onRemove, onMoveToWi
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onMoveToWishlist(item.productId)}
-            className="text-muted-foreground hover:text-accent"
+            onClick={handleToggleWishlist}
+            className={cn(
+              "transition-colors",
+              wishlisted
+                ? "text-red-500 hover:text-red-600"
+                : "text-muted-foreground hover:text-accent"
+            )}
           >
-            <Heart className="h-4 w-4 mr-1" />
-            Favoritos
+            <Heart className={cn("h-4 w-4 mr-1", wishlisted && "fill-current")} />
+            {wishlisted ? "En favoritos" : "Favoritos"}
           </Button>
         </div>
 

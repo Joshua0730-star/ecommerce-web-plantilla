@@ -37,7 +37,11 @@ export function WishlistButton({
 
     const checkAuth = async () => {
       try {
-        const res = await fetch("/api/auth/me", { credentials: "include" })
+        let res = await fetch("/api/auth/me", { credentials: "include" })
+        if (!res.ok) {
+          await fetch("/api/auth/refresh", { method: "POST" })
+          res = await fetch("/api/auth/me", { credentials: "include" })
+        }
         setIsAuthenticated(res.ok)
       } catch {
         setIsAuthenticated(false)

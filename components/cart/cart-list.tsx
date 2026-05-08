@@ -79,20 +79,18 @@ export function CartList({ initialItems, sessionId }: CartListProps) {
         <CartItemComponent
           key={`${item.productId}-${item.selectedColor}-${item.selectedSize}`}
           item={{
-            id: `${item.productId}-${item.selectedColor}-${item.selectedSize}`,
             productId: item.productId,
             name: item.name,
             price: item.price,
             originalPrice: item.originalPrice,
             image: item.image,
-            color: item.selectedColor,
-            size: item.selectedSize,
+            selectedColor: item.selectedColor,
+            selectedSize: item.selectedSize,
             quantity: item.quantity,
             stock: item.stock,
           }}
           onUpdateQuantity={handleUpdateQuantity}
           onRemove={() => handleRemoveItem(item.productId, item.selectedColor, item.selectedSize)}
-          onMoveToWishlist={() => {}}
         />
       ))}
     </div>

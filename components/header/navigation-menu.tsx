@@ -1,5 +1,5 @@
-"use client"
-import Link from "next/link"
+"use client";
+import Link from "next/link";
 import {
   NavigationMenu as NavigationMenuComponent,
   NavigationMenuContent,
@@ -7,17 +7,21 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/navigation-menu";
+import { cn } from "@/lib/utils";
 
 interface CollectionItem {
-  title: string
-  href: string
-  description: string
+  title: string;
+  href: string;
+  description: string;
 }
 
-export function NavigationMenu({ collections = [] }: { collections?: CollectionItem[] }) {
-  const items = collections.slice(0, 6)
+export function NavigationMenu({
+  collections = [],
+}: {
+  collections?: CollectionItem[];
+}) {
+  const items = collections.slice(0, 6);
 
   return (
     <NavigationMenuComponent className="hidden lg:flex">
@@ -33,10 +37,12 @@ export function NavigationMenu({ collections = [] }: { collections?: CollectionI
                       <Link
                         href={subItem.href}
                         className={cn(
-                          "flex flex-col gap-1 select-none rounded-md p-3 hover:bg-accent hover:text-accent-foreground transition-colors"
+                          "flex flex-col gap-1 select-none rounded-md p-3 hover:bg-accent hover:text-accent-foreground transition-colors",
                         )}
                       >
-                        <span className="text-sm font-medium">{subItem.title}</span>
+                        <span className="text-sm font-medium">
+                          {subItem.title}
+                        </span>
                         <span className="text-xs text-muted-foreground line-clamp-2">
                           {subItem.description}
                         </span>
@@ -54,21 +60,23 @@ export function NavigationMenu({ collections = [] }: { collections?: CollectionI
         </NavigationMenuItem>
 
         <NavigationMenuItem>
-          <Link href="/about" legacyBehavior passHref>
-            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors">
-              Nosotros
-            </NavigationMenuLink>
-          </Link>
+          <NavigationMenuLink
+            asChild
+            className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors"
+          >
+            <Link href="/about">Nosotros</Link>
+          </NavigationMenuLink>
         </NavigationMenuItem>
 
         <NavigationMenuItem>
-          <Link href="/contact" legacyBehavior passHref>
-            <NavigationMenuLink className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors">
-              Contacto
-            </NavigationMenuLink>
-          </Link>
+          <NavigationMenuLink
+            asChild
+            className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors"
+          >
+            <Link href="/contact">Contacto</Link>
+          </NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenuComponent>
-  )
+  );
 }

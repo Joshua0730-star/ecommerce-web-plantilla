@@ -22,16 +22,23 @@ export function CheckoutButton({ itemsCount = 0 }: CheckoutButtonProps) {
 
     setIsLoading(true)
     try {
+      let authenticated = false
+
       const response = await fetch("/api/auth/check-auth")
 
-      if (!response.ok) {
-        router.push("/login?redirect=/checkout")
-        return
+      if (response.ok) {
+        const data = await response.json()
+        authenticated = data.authenticated
       }
 
-      const data = await response.json()
+      if (!authenticated) {
+        const refreshRes = await fetch("/api/auth/refresh", { method: "POST" })
+        if (refreshRes.ok) {
+          authenticated = true
+        }
+      }
 
-      if (!data.authenticated) {
+      if (!authenticated) {
         router.push("/login?redirect=/checkout")
         return
       }
