@@ -108,12 +108,20 @@ export default function AccountPage() {
 
     const loadData = async () => {
       try {
-        const userRes = await fetch("/api/auth/me", { 
+        let userRes = await fetch("/api/auth/me", {
           cache: "no-store",
           credentials: "include",
         })
 
-        const userData = await userRes.json().catch(() => ({}))
+        let userData = await userRes.json().catch(() => ({}))
+
+        if (!userRes.ok || !userData?.user) {
+          const refreshRes = await fetch("/api/auth/refresh", { method: "POST" })
+          if (refreshRes.ok) {
+            userRes = await fetch("/api/auth/me", { cache: "no-store", credentials: "include" })
+            userData = await userRes.json().catch(() => ({}))
+          }
+        }
 
         if (!userRes.ok || !userData?.user) {
           if (mounted) {

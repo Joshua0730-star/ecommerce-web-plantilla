@@ -1,26 +1,25 @@
-import type React from "react"
-import type { Metadata } from "next"
-import { Analytics } from "@vercel/analytics/next"
-import { Suspense } from "react"
-import dynamic from "next/dynamic"
-import "./globals.css"
-import { AppProvider } from "@/contexts/app-context"
-import { Header } from "@/components/header/header"
-import { Footer } from "@/components/footer/footer"
-
-const CartSync = dynamic(() => import("@/components/cart/cart-sync").then(mod => ({ default: mod.CartSync })), {
-  ssr: false,
-})
-
-const GlobalComponents = dynamic(() => import("@/components/global-components").then(mod => ({ default: mod.GlobalComponents })), {
-  ssr: false,
-})
+import type React from "react";
+import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { Suspense } from "react";
+import "./globals.css";
+import { AppProvider } from "@/contexts/app-context";
+import { Header } from "@/components/header/header";
+import { Footer } from "@/components/footer/footer";
+import { CartSync } from "@/components/cart/cart-sync";
+import { GlobalComponents } from "@/components/global-components";
 
 export const metadata: Metadata = {
   title: "Cap's Bro - Gorras Exclusivas Premium",
   description:
     "Descubre la colección más exclusiva de gorras premium. Diseños únicos, calidad superior y estilo urbano que define tu personalidad.",
-  keywords: "gorras premium, caps exclusivas, streetwear, moda urbana, accesorios premium",
+  keywords: [
+    "gorras premium",
+    "caps exclusivas",
+    "streetwear",
+    "moda urbana",
+    "accesorios premium",
+  ],
   authors: [{ name: "Cap's Bro" }],
   creator: "Cap's Bro",
   publisher: "Cap's Bro",
@@ -59,7 +58,7 @@ export const metadata: Metadata = {
     google: "google-site-verification-code",
   },
   generator: "v0.app",
-}
+};
 
 function PageSkeleton() {
   return (
@@ -75,18 +74,21 @@ function PageSkeleton() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html lang="es" className="scroll-smooth">
       <head>
-        <link rel="preconnect" href="https://rnoytfvlqswuzmgnsads.supabase.co" />
+        <link
+          rel="preconnect"
+          href="https://rnoytfvlqswuzmgnsads.supabase.co"
+        />
       </head>
       <body className="font-sans antialiased">
         <AppProvider>
@@ -103,5 +105,5 @@ export default function RootLayout({
         <Analytics />
       </body>
     </html>
-  )
+  );
 }

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
 import {
   getCart,
   addToCart as addToCartService,
@@ -8,10 +9,10 @@ import {
   updateItemQuantity as updateItemQuantityService,
   clearCart as clearCartService,
   syncCartToDatabase,
-  ensureAuthenticated,
   linkCartToUser,
   getCartTotal,
 } from "@/lib/cart/service"
+import { getCurrentUserFromCookies } from "@/lib/auth"
 import type { CartItem } from "@/lib/cart/service"
 
 export async function getCartItems(): Promise<CartItem[]> {
@@ -70,7 +71,10 @@ export async function clearCart(): Promise<void> {
 }
 
 export async function checkoutAuthCheck(): Promise<void> {
-  await ensureAuthenticated()
+  const user = await getCurrentUserFromCookies()
+  if (!user) {
+    redirect("/login?redirect=/checkout")
+  }
 }
 
 export async function linkCart(): Promise<void> {

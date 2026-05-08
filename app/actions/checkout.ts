@@ -14,9 +14,9 @@ const shippingSchema = z.object({
   phone: z.string().min(5, "Teléfono requerido").max(30),
   address: z.string().min(5, "Dirección requerida").max(200),
   city: z.string().min(2, "Ciudad requerida").max(100),
-  state: z.string().min(2).max(100).optional().default("N/A"),
+  state: z.string().max(100).optional().default(""),
   zipCode: z.string().max(20).optional().default(""),
-  country: z.string().min(2).max(60).default("CO"),
+  country: z.string().max(60).optional().default("CO"),
   notes: z.string().max(500).optional(),
 })
 
@@ -140,9 +140,9 @@ export async function createCheckoutSession(
 
   const productMap = new Map(products.map((p) => [p.id, p]))
 
-  const subtotal = items.reduce((acc, item) => {
-    return acc + item.price * item.quantity
-  }, 0)
+  const subtotal = Math.round(items.reduce((acc, item) => {
+    return acc + Math.round(item.price) * item.quantity
+  }, 0))
 
   const shipping = subtotal >= 50000 ? 0 : 8000
   const tax = Math.round(subtotal * 0.19)
@@ -229,21 +229,21 @@ export async function createCheckoutSession(
     )
 
     const lineItems = items.map((item) => ({
-        price_data: {
-          currency: "cop",
-          product_data: {
-            name: item.name,
-            images: item.image ? [item.image] : [],
-            metadata: {
-              productId: item.productId,
-              color: item.selectedColor,
-              size: item.selectedSize,
-            },
+      price_data: {
+        currency: "cop",
+        product_data: {
+          name: item.name,
+          images: item.image ? [item.image] : [],
+          metadata: {
+            productId: item.productId,
+            color: item.selectedColor,
+            size: item.selectedSize,
           },
-          unit_amount: item.price,
         },
-        quantity: item.quantity,
-      }))
+        unit_amount: Math.round(item.price),
+      },
+      quantity: item.quantity,
+    }))
 
     if (shipping > 0) {
       lineItems.push({
@@ -254,7 +254,7 @@ export async function createCheckoutSession(
             images: [],
             metadata: { productId: "", color: "", size: "" },
           },
-          unit_amount: shipping,
+          unit_amount: Math.round(shipping),
         },
         quantity: 1,
       })
@@ -268,16 +268,31 @@ export async function createCheckoutSession(
           images: [],
           metadata: { productId: "", color: "", size: "" },
         },
-        unit_amount: tax,
+        unit_amount: Math.round(tax),
       },
       quantity: 1,
     })
 
+    const existingCustomers = await stripe.customers.list({
+      email: user.email!,
+      limit: 1,
+    })
+    let customerId = existingCustomers.data[0]?.id
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: user.email!,
+        name: user.name!,
+        metadata: { userId: user.id },
+      })
+      customerId = customer.id
+    }
+
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
+      customer: customerId,
       line_items: lineItems,
-      customer_email: user.email!,
       metadata: {
         orderId: result.id,
         userId: user.id,
@@ -307,10 +322,15 @@ export async function createCheckoutSession(
       orderId: result.id,
     }
   } catch (error) {
+    const errorMessage = (error as Error).message || "Error desconocido"
     log.error("Checkout session creation failed", {
       userId: user.id,
-      error: (error as Error).message,
+      error: errorMessage,
+      stack: (error as Error).stack,
     })
-    return { success: false, error: "No se pudo crear la sesión de pago" }
+    return {
+      success: false,
+      error: `No se pudo crear la sesión de pago: ${errorMessage}`,
+    }
   }
 }
