@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import type { CartItemData } from "./redis"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 const CART_EXPIRY_DAYS = 4
 const CART_EXPIRY_MS = CART_EXPIRY_DAYS * 24 * 60 * 60 * 1000
@@ -45,7 +46,7 @@ export async function getCartBySession(sessionId: string): Promise<DbCart | null
               id: true,
               name: true,
               price: true,
-              images: { take: 1, orderBy: { sortOrder: "asc" } },
+              images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
             },
           },
           variant: {
@@ -71,7 +72,7 @@ export async function getCartBySession(sessionId: string): Promise<DbCart | null
       productId: item.productId,
       name: item.product.name,
       price: Number(item.product.price),
-      image: item.product.images[0]?.url || "",
+      image: getMainImageUrl(item.product.images) || "",
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
@@ -97,7 +98,7 @@ export async function getCartByUser(userId: string): Promise<DbCart | null> {
               id: true,
               name: true,
               price: true,
-              images: { take: 1, orderBy: { sortOrder: "asc" } },
+              images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
             },
           },
           variant: {
@@ -124,7 +125,7 @@ export async function getCartByUser(userId: string): Promise<DbCart | null> {
       name: item.product.name,
       price: Number(item.product.price),
       originalPrice: undefined,
-      image: item.product.images[0]?.url || "",
+      image: getMainImageUrl(item.product.images) || "",
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
@@ -151,13 +152,23 @@ export async function syncCartToDb(
   if (existingCart) {
     await prisma.cartItem.deleteMany({ where: { cartId: existingCart.id } })
 
-    const cartItems = items.map((item) => ({
-      cartId: existingCart.id,
-      productId: item.productId,
-      quantity: item.quantity,
-      selectedColor: item.selectedColor,
-      selectedSize: item.selectedSize,
-    }))
+    const cartItems = []
+    for (const item of items) {
+      const variant = await prisma.productVariant.findFirst({
+        where: {
+          productId: item.productId,
+          color: item.selectedColor,
+          size: item.selectedSize,
+        },
+        select: { id: true },
+      })
+      cartItems.push({
+        cartId: existingCart.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        variantId: variant?.id || null,
+      })
+    }
 
     await prisma.cartItem.createMany({ data: cartItems })
 
@@ -172,7 +183,7 @@ export async function syncCartToDb(
                 id: true,
                 name: true,
                 price: true,
-                images: { take: 1, orderBy: { sortOrder: "asc" } },
+                images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
               },
             },
             variant: {
@@ -196,7 +207,7 @@ export async function syncCartToDb(
         productId: item.productId,
         name: item.product.name,
         price: Number(item.product.price),
-        image: item.product.images[0]?.url || "",
+        image: getMainImageUrl(item.product.images) || "",
         selectedColor: item.selectedColor,
         selectedSize: item.selectedSize,
         quantity: item.quantity,
@@ -207,6 +218,23 @@ export async function syncCartToDb(
     }
   }
 
+  const newItemsWithVariants = []
+  for (const item of items) {
+    const variant = await prisma.productVariant.findFirst({
+      where: {
+        productId: item.productId,
+        color: item.selectedColor,
+        size: item.selectedSize,
+      },
+      select: { id: true },
+    })
+    newItemsWithVariants.push({
+      productId: item.productId,
+      quantity: item.quantity,
+      variantId: variant?.id || null,
+    })
+  }
+
   const newCart = await prisma.cart.create({
     data: {
       sessionId,
@@ -214,12 +242,7 @@ export async function syncCartToDb(
       status: "ACTIVE",
       expiresAt,
       items: {
-        create: items.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          selectedColor: item.selectedColor,
-          selectedSize: item.selectedSize,
-        })),
+        create: newItemsWithVariants,
       },
     },
     include: {
@@ -230,7 +253,7 @@ export async function syncCartToDb(
               id: true,
               name: true,
               price: true,
-              images: { take: 1, orderBy: { sortOrder: "asc" } },
+              images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
             },
           },
           variant: {
@@ -254,7 +277,7 @@ export async function syncCartToDb(
       productId: item.productId,
       name: item.product.name,
       price: Number(item.product.price),
-      image: item.product.images[0]?.url || "",
+      image: getMainImageUrl(item.product.images) || "",
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,
@@ -301,15 +324,24 @@ export async function mergeUserCart(
 
   if (cart) {
     await prisma.cartItem.deleteMany({ where: { cartId: cart.id } })
-    await prisma.cartItem.createMany({
-      data: mergedItems.map((item) => ({
+    const cartItems = []
+    for (const item of mergedItems) {
+      const variant = await prisma.productVariant.findFirst({
+        where: {
+          productId: item.productId,
+          color: item.selectedColor,
+          size: item.selectedSize,
+        },
+        select: { id: true },
+      })
+      cartItems.push({
         cartId: cart!.id,
         productId: item.productId,
         quantity: item.quantity,
-        selectedColor: item.selectedColor,
-        selectedSize: item.selectedSize,
-      })),
-    })
+        variantId: variant?.id || null,
+      })
+    }
+    await prisma.cartItem.createMany({ data: cartItems })
     cart = await prisma.cart.update({
       where: { id: cart.id },
       data: {
@@ -325,7 +357,7 @@ export async function mergeUserCart(
                 id: true,
                 name: true,
                 price: true,
-                images: { take: 1, orderBy: { sortOrder: "asc" } },
+                images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
               },
             },
             variant: {
@@ -338,6 +370,22 @@ export async function mergeUserCart(
       },
     })
   } else {
+    const itemsWithVariants = []
+    for (const item of mergedItems) {
+      const variant = await prisma.productVariant.findFirst({
+        where: {
+          productId: item.productId,
+          color: item.selectedColor,
+          size: item.selectedSize,
+        },
+        select: { id: true },
+      })
+      itemsWithVariants.push({
+        productId: item.productId,
+        quantity: item.quantity,
+        variantId: variant?.id || null,
+      })
+    }
     cart = await prisma.cart.create({
       data: {
         sessionId,
@@ -345,12 +393,7 @@ export async function mergeUserCart(
         status: "ACTIVE",
         expiresAt,
         items: {
-          create: mergedItems.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            selectedColor: item.selectedColor,
-            selectedSize: item.selectedSize,
-          })),
+          create: itemsWithVariants,
         },
       },
       include: {
@@ -361,7 +404,7 @@ export async function mergeUserCart(
                 id: true,
                 name: true,
                 price: true,
-                images: { take: 1, orderBy: { sortOrder: "asc" } },
+                images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
               },
             },
             variant: {
@@ -386,7 +429,7 @@ export async function mergeUserCart(
       productId: item.productId,
       name: item.product.name,
       price: Number(item.product.price),
-      image: item.product.images[0]?.url || "",
+      image: getMainImageUrl(item.product.images) || "",
       selectedColor: item.selectedColor,
       selectedSize: item.selectedSize,
       quantity: item.quantity,

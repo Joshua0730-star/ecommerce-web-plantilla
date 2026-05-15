@@ -9,6 +9,7 @@ import { toastSuccess, toastError, toastWithAction } from "@/components/notifica
 
 interface WishlistButtonProps {
   productId: string
+  productSlug?: string
   productName?: string
   productPrice?: number
   productImage?: string
@@ -20,6 +21,7 @@ const WISHLIST_STORAGE_KEY = "capsbro_wishlist"
 
 export function WishlistButton({
   productId,
+  productSlug,
   productName,
   productPrice,
   productImage,
@@ -34,21 +36,25 @@ export function WishlistButton({
   useEffect(() => {
     const inWishlist = wishlist.some((item) => item.id === productId)
     setIsWishlisted(inWishlist)
+  }, [productId, wishlist])
 
+  useEffect(() => {
+    let cancelled = false
     const checkAuth = async () => {
       try {
         let res = await fetch("/api/auth/me", { credentials: "include" })
         if (!res.ok) {
-          await fetch("/api/auth/refresh", { method: "POST" })
+          await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
           res = await fetch("/api/auth/me", { credentials: "include" })
         }
-        setIsAuthenticated(res.ok)
+        if (!cancelled) setIsAuthenticated(res.ok)
       } catch {
-        setIsAuthenticated(false)
+        if (!cancelled) setIsAuthenticated(false)
       }
     }
     checkAuth()
-  }, [productId, wishlist])
+    return () => { cancelled = true }
+  }, [])
 
   const handleToggleWishlist = async () => {
     setIsLoading(true)
@@ -70,6 +76,7 @@ export function WishlistButton({
 
       const product = {
         id: productId,
+        slug: productSlug || productId,
         name: productName || "",
         price: productPrice || 0,
         image: productImage || "",

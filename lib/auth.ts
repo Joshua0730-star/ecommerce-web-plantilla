@@ -82,6 +82,8 @@ export async function verifyAccessToken(token: string) {
   }
 }
 
+const MAX_ACTIVE_TOKENS_PER_USER = 5
+
 export async function issueAndStoreRefreshToken(userId: string, fingerprint?: string) {
   const refreshToken = generateRefreshTokenString()
   const tokenHash = hashRefreshToken(refreshToken)
@@ -92,13 +94,38 @@ export async function issueAndStoreRefreshToken(userId: string, fingerprint?: st
   return { refreshToken, expiresAt }
 }
 
+export async function cleanupExpiredRefreshTokens(): Promise<number> {
+  const result = await prisma.refreshToken.deleteMany({
+    where: { expiresAt: { lt: new Date() } },
+  })
+  return result.count
+}
+
+export async function pruneOldRefreshTokens(userId: string): Promise<void> {
+  const activeTokens = await prisma.refreshToken.findMany({
+    where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    skip: MAX_ACTIVE_TOKENS_PER_USER,
+    select: { id: true },
+  })
+
+  if (activeTokens.length === 0) return
+
+  await prisma.refreshToken.updateMany({
+    where: { id: { in: activeTokens.map((t) => t.id) } },
+    data: { revokedAt: new Date() },
+  })
+}
+
 export async function rotateRefreshToken(oldToken: string, userId: string, fingerprint?: string) {
   const oldHash = hashRefreshToken(oldToken)
   await prisma.refreshToken.updateMany({
     where: { tokenHash: oldHash, userId, revokedAt: null },
     data: { revokedAt: new Date() },
   })
-  return issueAndStoreRefreshToken(userId, fingerprint)
+  const newToken = await issueAndStoreRefreshToken(userId, fingerprint)
+  pruneOldRefreshTokens(userId).catch(() => {})
+  return newToken
 }
 
 export async function findValidRefreshToken(token: string) {

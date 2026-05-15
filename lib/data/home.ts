@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { invalidateProductsCache } from "@/lib/cache/product-cache"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 export type HomePageProduct = {
   id: string
@@ -40,7 +41,7 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
         },
       },
       images: {
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
         take: 1,
       },
     },
@@ -87,7 +88,7 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
       isLimited: p.isLimited,
       isBestseller: p.isBestseller,
       stock: totalStock,
-      image: allImages[0]?.url || null,
+      image: getMainImageUrl(allImages) || null,
       images: allImages,
     }
   })
@@ -108,7 +109,7 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
         },
       },
       images: {
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
         take: 1,
       },
     },
@@ -155,7 +156,7 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
       isLimited: p.isLimited,
       isBestseller: p.isBestseller,
       stock: totalStock,
-      image: allImages[0]?.url || null,
+      image: getMainImageUrl(allImages) || null,
       images: allImages,
     }
   })
@@ -182,11 +183,11 @@ export const getCategories = async (): Promise<CategoryData[]> => {
     include: {
       variants: {
         include: {
-          images: { orderBy: { sortOrder: "asc" }, take: 1 },
+          images: { orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }], take: 1 },
         },
       },
       images: {
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
         take: 1,
       },
     },
@@ -196,11 +197,11 @@ export const getCategories = async (): Promise<CategoryData[]> => {
   for (const product of products) {
     const key = product.category?.toLowerCase()
     if (key && !categoryImages[key]) {
-      const productImage = product.images[0]?.url
+      const productImage = getMainImageUrl(product.images)
       if (productImage) {
         categoryImages[key] = productImage
       } else {
-        const variantImage = product.variants.flatMap(v => v.images)[0]?.url
+        const variantImage = getMainImageUrl(product.variants.flatMap(v => v.images))
         if (variantImage) {
           categoryImages[key] = variantImage
         }

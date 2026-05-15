@@ -18,6 +18,7 @@ import {
   type DbCart,
 } from "./db"
 import { getCurrentUserFromCookies } from "@/lib/auth"
+import { normalizeToStripe } from "@/lib/utils/price"
 
 export type CartItem = CartItemData & { id?: string }
 export type Cart = CartData | DbCart
@@ -42,7 +43,12 @@ export async function getCart(): Promise<{
     return { items: [], sessionId: "" }
   }
 
-  const redisCart = await getRedisCart(sessionId)
+  let redisCart = null
+  try {
+    redisCart = await getRedisCart(sessionId)
+  } catch {
+  }
+
   if (redisCart) {
     return {
       items: redisCart.items,
@@ -65,12 +71,14 @@ export async function getCart(): Promise<{
         quantity: item.quantity,
         stock: item.stock,
       }))
-      await setCart(sessionId, {
-        sessionId,
-        userId: user.id,
-        items: redisItems,
-        updatedAt: Date.now(),
-      })
+      try {
+        await setCart(sessionId, {
+          sessionId,
+          userId: user.id,
+          items: redisItems,
+          updatedAt: Date.now(),
+        })
+      } catch { }
       return {
         items: dbCart.items,
         sessionId,
