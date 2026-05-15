@@ -151,11 +151,68 @@ async function markCartAsAbandoned(cartId: string) {
   logger.info(`[Cart] Cart ${cartId} marked as abandoned`);
 }
 
+async function cleanupExpiredTokens() {
+  const result = await prisma.refreshToken.deleteMany({
+    where: { expiresAt: { lt: new Date() } },
+  });
+  logger.info(`[Cleanup] Deleted ${result.count} expired refresh tokens`);
+}
+
+async function cleanupStalePendingOrders() {
+  const threshold = new Date(Date.now() - 30 * 60 * 1000); // 30 minutes
+
+  const staleOrders = await prisma.order.findMany({
+    where: {
+      status: "PENDING",
+      createdAt: { lt: threshold },
+    },
+    select: { id: true },
+  });
+
+  if (staleOrders.length === 0) return;
+
+  const staleIds = staleOrders.map((o) => o.id);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.updateMany({
+      where: { orderId: { in: staleIds }, status: "PENDING" },
+      data: { status: "EXPIRED" },
+    });
+
+    await tx.order.updateMany({
+      where: { id: { in: staleIds } },
+      data: { status: "CANCELLED" },
+    });
+
+    for (const orderId of staleIds) {
+      const items = await tx.orderItem.findMany({
+        where: { orderId },
+        include: { product: { include: { variants: { include: { inventory: true } } } } },
+      });
+
+      for (const item of items) {
+        for (const variant of item.product.variants) {
+          if (variant.inventory && variant.inventory.reserved >= item.quantity) {
+            await tx.inventory.update({
+              where: { variantId: variant.id },
+              data: { reserved: { decrement: item.quantity } },
+            });
+          }
+        }
+      }
+    }
+  });
+
+  logger.info(`[Cleanup] Cancelled ${staleIds.length} stale PENDING orders and released inventory`);
+}
+
 async function main() {
   const startTime = Date.now();
   logger.info(`[Cron] Starting abandoned cart check (threshold: ${ABANDONED_CART_HOURS}h)`);
 
   try {
+    await cleanupExpiredTokens();
+    await cleanupStalePendingOrders();
     const abandonedCarts = await getAbandonedCarts();
     logger.info(`[Cron] Found ${abandonedCarts.length} abandoned carts`);
 

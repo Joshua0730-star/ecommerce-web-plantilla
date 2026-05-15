@@ -1,7 +1,14 @@
 import { unstable_cache } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { instrument } from "@/lib/logger"
-import { parseCursor, encodeCursor } from "./pagination.service"
+
+function parseCursor(cursor: string): string {
+  return Buffer.from(cursor, "base64").toString("utf-8")
+}
+
+function encodeCursor(id: string): string {
+  return Buffer.from(id).toString("base64")
+}
 
 export interface ProductFilters {
   search?: string
@@ -48,9 +55,10 @@ async function fetchProductsFromDb(params: ProductListParams = {}) {
           id: true,
           url: true,
           alt: true,
+          isMain: true,
           sortOrder: true,
         },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
         take: 1,
       },
       _count: {
@@ -104,7 +112,7 @@ async function fetchProductBySlugFromDb(slug: string) {
         orderBy: [{ color: "asc" }, { size: "asc" }],
       },
       images: {
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
       },
       reviews: {
         include: {
@@ -151,7 +159,7 @@ async function fetchFeaturedProductsFromDb(limit: number = 6) {
       },
       images: {
         take: 1,
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
       },
     },
     take: limit,
@@ -195,7 +203,7 @@ async function fetchTrendingProductsFromDb(limit: number = 6) {
       },
       images: {
         take: 1,
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
       },
       _count: {
         select: { orderItems: true },

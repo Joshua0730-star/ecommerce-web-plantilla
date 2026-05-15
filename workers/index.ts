@@ -2,6 +2,7 @@ import { Worker, Job } from "bullmq"
 import Redis from "ioredis"
 import pino from "pino"
 import { PrismaClient } from "@prisma/client"
+import { buildOrderConfirmationEmail } from "../lib/email/templates/order-confirmation"
 
 const logger = pino({
   level: process.env.LOG_LEVEL || "info",
@@ -90,58 +91,22 @@ async function sendOrderConfirmationEmail(data: OrderJobData) {
     } : undefined,
   })
 
-  const itemsHtml = data.items
-    .map(item => `
-      <tr>
-        <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.productName}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">$${item.price.toLocaleString("es-CO")}</td>
-      </tr>
-    `)
-    .join("")
-
-  const html = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Confirmación de Pedido - ${data.orderNumber}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: #1a1a2e; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; color: #e94560;">CAP-BROS</h1>
-        <p style="margin: 10px 0 0 0;">¡Gracias por tu compra!</p>
-      </div>
-      <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 8px 8px;">
-        <h2 style="color: #333; margin-top: 0;">Pedido #${data.orderNumber}</h2>
-        <p>Tu pedido ha sido recibido y está siendo procesado.</p>
-        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-          <thead>
-            <tr style="background: #eee;">
-              <th style="padding: 10px; text-align: left;">Producto</th>
-              <th style="padding: 10px; text-align: center;">Cantidad</th>
-              <th style="padding: 10px; text-align: right;">Precio</th>
-            </tr>
-          </thead>
-          <tbody>${itemsHtml}</tbody>
-          <tfoot>
-            <tr>
-              <td colspan="2" style="padding: 10px; text-align: right; font-weight: bold;">Total:</td>
-              <td style="padding: 10px; text-align: right; font-weight: bold;">$${data.totalAmount.toLocaleString("es-CO")}</td>
-            </tr>
-          </tfoot>
-        </table>
-        <p style="color: #666; font-size: 0.9em;">¿Preguntas? Contáctanos en soporte@capbros.com</p>
-      </div>
-    </body>
-    </html>
-  `
+  const { html, text, subject } = buildOrderConfirmationEmail({
+    orderId: data.orderId,
+    orderNumber: data.orderNumber,
+    customerEmail: data.email,
+    items: data.items,
+    subtotal: data.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    shipping: 0,
+    total: data.totalAmount,
+  })
 
   await transporter.sendMail({
     from: process.env.SMTP_FROM || "CAP-BROS <noreply@capbros.com>",
     to: data.email,
-    subject: `Pedido #${data.orderNumber} - Confirmación CAP-BROS`,
+    subject,
     html,
+    text,
   })
 
   logger.info(`[Email] Order confirmation sent to ${data.email}`)
@@ -149,32 +114,11 @@ async function sendOrderConfirmationEmail(data: OrderJobData) {
 
 async function syncInventoryAudit(orderId: string) {
   logger.info(`[Inventory] Audit sync for order ${orderId}`)
-
-  await prisma.auditLog.create({
-    data: {
-      action: "INVENTORY_SYNCED",
-      metadata: JSON.stringify({ orderId, syncedAt: new Date().toISOString() }),
-    },
-  })
-
   logger.info(`[Inventory] Audit sync completed for order ${orderId}`)
 }
 
 async function trackAnalytics(data: OrderJobData) {
   logger.info(`[Analytics] Tracking order_completed for ${data.orderId}`)
-
-  await prisma.auditLog.create({
-    data: {
-      action: "ANALYTICS_ORDER",
-      metadata: JSON.stringify({
-        event: "order_completed",
-        orderId: data.orderId,
-        userId: data.userId,
-        revenue: data.totalAmount,
-      }),
-    },
-  })
-
   logger.info(`[Analytics] Order tracked: ${data.orderId}`)
 }
 

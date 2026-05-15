@@ -1,8 +1,15 @@
 import { Queue, Worker } from "bullmq"
 import Redis from "ioredis"
-import { instrument, log } from "@/lib/logger"
+import { log } from "@/lib/logger"
 
-export function getRedisConnection() {
+let _connection: Redis | null = null
+let _orderQueue: Queue | null = null
+let _emailQueue: Queue | null = null
+let _analyticsQueue: Queue | null = null
+
+function getRedisConnection(): Redis {
+  if (_connection) return _connection
+
   const upstashTcpUrl = process.env.UPSTASH_REDIS_TCP_URL
   const upstashTcpToken = process.env.UPSTASH_REDIS_TCP_TOKEN
   const localHost = process.env.REDIS_HOST || "localhost"
@@ -10,10 +17,9 @@ export function getRedisConnection() {
   const localPassword = process.env.REDIS_PASSWORD
 
   if (upstashTcpUrl && upstashTcpToken) {
-    log.info("Using Upstash Redis TCP for BullMQ")
     try {
       const redisUrl = new URL(upstashTcpUrl)
-      return new Redis(redisUrl.hostname, {
+      _connection = new Redis(redisUrl.hostname, {
         port: parseInt(redisUrl.port || "6379"),
         password: upstashTcpToken,
         tls: redisUrl.protocol === "rediss:",
@@ -24,27 +30,47 @@ export function getRedisConnection() {
           log.warn("Redis reconnect on error", { error: err.message })
           return true
         },
+        lazyConnect: true,
       })
+      log.info("BullMQ using Upstash Redis TCP", { host: redisUrl.hostname })
+      return _connection
     } catch (err) {
       log.error("Failed to parse UPSTASH_REDIS_TCP_URL", { error: (err as Error).message })
     }
   }
 
-  log.info("Using local Redis for BullMQ", { host: localHost, port: localPort })
-  return new Redis({
+  log.info("BullMQ using local Redis", { host: localHost, port: localPort })
+  _connection = new Redis({
     host: localHost,
     port: localPort,
     password: localPassword || undefined,
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
+    lazyConnect: true,
   })
+  return _connection
 }
 
-const connection = getRedisConnection()
+function getOrderQueue(): Queue {
+  if (!_orderQueue) {
+    _orderQueue = new Queue("orders", { connection: getRedisConnection() })
+  }
+  return _orderQueue
+}
 
-export const orderQueue = new Queue("orders", { connection })
-export const emailQueue = new Queue("emails", { connection })
-export const analyticsQueue = new Queue("analytics", { connection })
+function getEmailQueue(): Queue {
+  if (!_emailQueue) {
+    _emailQueue = new Queue("emails", { connection: getRedisConnection() })
+  }
+  return _emailQueue
+}
+
+function getAnalyticsQueue(): Queue {
+  if (!_analyticsQueue) {
+    _analyticsQueue = new Queue("analytics", { connection: getRedisConnection() })
+  }
+  return _analyticsQueue
+}
 
 export interface OrderJobData {
   orderId: string
@@ -73,86 +99,85 @@ export interface AnalyticsJobData {
 }
 
 export async function enqueueOrderProcessing(data: OrderJobData) {
-  const inst = instrument("queue.enqueueOrderProcessing")
   try {
-    const job = await orderQueue.add("process-order", data, {
+    const queue = getOrderQueue()
+    const job = await queue.add("process-order", data, {
       priority: 10,
       attempts: 3,
-      backoff: {
-        type: "exponential",
-        delay: 2000,
-      },
+      backoff: { type: "exponential", delay: 2000 },
       removeOnComplete: { age: 3600 },
       removeOnFail: { age: 86400 },
     })
-    log.info(`Order job enqueued: ${job.id}`, { orderId: data.orderId })
-    return inst.success(job.id)
+    log.info(`Order job enqueued`, { jobId: job.id, orderId: data.orderId })
+    return { success: true, jobId: job.id }
   } catch (error) {
-    return inst.error(error as Error)
+    log.error("Failed to enqueue order processing", {
+      orderId: data.orderId,
+      error: (error as Error).message,
+    })
+    return { success: false, error: (error as Error).message }
   }
 }
 
 export async function enqueueEmail(data: EmailJobData) {
-  const inst = instrument("queue.enqueueEmail")
   try {
-    const job = await emailQueue.add("send-email", data, {
+    const queue = getEmailQueue()
+    const job = await queue.add("send-email", data, {
       attempts: 3,
       backoff: { type: "exponential", delay: 1000 },
       removeOnComplete: { age: 3600 },
     })
-    return inst.success(job.id)
+    return { success: true, jobId: job.id }
   } catch (error) {
-    return inst.error(error as Error)
+    log.error("Failed to enqueue email", {
+      to: data.to,
+      error: (error as Error).message,
+    })
+    return { success: false, error: (error as Error).message }
   }
 }
 
 export async function enqueueAnalytics(data: AnalyticsJobData) {
-  const inst = instrument("queue.enqueueAnalytics")
   try {
-    await analyticsQueue.add("track-event", data, {
+    const queue = getAnalyticsQueue()
+    await queue.add("track-event", data, {
       attempts: 2,
       removeOnComplete: true,
     })
-    return inst.success(true)
+    return { success: true }
   } catch (error) {
-    return inst.error(error as Error)
+    log.error("Failed to enqueue analytics", {
+      event: data.event,
+      error: (error as Error).message,
+    })
+    return { success: false, error: (error as Error).message }
   }
 }
 
 export function createOrderWorker() {
+  const connection = getRedisConnection()
   return new Worker<OrderJobData>(
     "orders",
     async (job) => {
-      const inst = instrument("worker.orderProcessor", { orderId: job.data.orderId })
-      try {
-        log.info(`Processing order ${job.data.orderId}`, { jobId: job.id })
-
-        await Promise.allSettled([
-          processOrderConfirmation(job.data),
-          processInventoryAudit(job.data),
-          processAnalytics(job.data),
-        ])
-
-        return inst.success({ success: true, orderId: job.data.orderId })
-      } catch (error) {
-        return inst.error(error as Error)
-      }
+      log.info(`Processing order job ${job.id}`, { orderId: job.data.orderId })
+      await Promise.allSettled([
+        processOrderConfirmation(job.data),
+        processInventoryAudit(job.data),
+        processAnalytics(job.data),
+      ])
+      return { success: true, orderId: job.data.orderId }
     },
     { connection, concurrency: 5 }
   )
 }
 
 export function createEmailWorker() {
+  const connection = getRedisConnection()
   return new Worker<EmailJobData>(
     "emails",
     async (job) => {
-      const inst = instrument("worker.emailProcessor", { to: job.data.to })
-      try {
-        await sendEmail(job.data)
-        return inst.success({ success: true })
-      } catch (error) {
-        return inst.error(error as Error)
-      }
+      await sendEmail(job.data)
+      return { success: true }
     },
     { connection, concurrency: 3 }
   )
@@ -173,22 +198,3 @@ async function processAnalytics(data: OrderJobData) {
 async function sendEmail(data: EmailJobData) {
   log.info("Sending email", { to: data.to, template: data.template })
 }
-
-export const worker = createOrderWorker()
-export const emailWorker = createEmailWorker()
-
-worker.on("completed", (job) => {
-  log.info(`Job ${job.id} completed`, { orderId: job.data.orderId })
-})
-
-worker.on("failed", (job, err) => {
-  log.error(`Job ${job?.id} failed`, { error: err.message, orderId: job?.data.orderId })
-})
-
-emailWorker.on("completed", (job) => {
-  log.info(`Email job ${job.id} completed`, { to: job.data.to })
-})
-
-emailWorker.on("failed", (job, err) => {
-  log.error(`Email job ${job?.id} failed`, { error: err.message })
-})

@@ -72,6 +72,31 @@ export const WishlistItemSchema = z.object({
   productId: z.string().uuid(),
 })
 
+export const UpdateProfileSchema = z.object({
+  name: z.string().min(2).max(100),
+})
+
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z
+    .string()
+    .min(8)
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
+      message: "La contraseña debe contener mayúsculas, minúsculas y números",
+    }),
+})
+
+export const UpdateAddressSchema = CreateAddressSchema.partial().extend({
+  contactName: z.string().min(2).max(100).optional(),
+  phone: z.string().min(5).max(30).optional(),
+})
+
+export const CreateAccountAddressSchema = CreateAddressSchema.extend({
+  contactName: z.string().min(2).max(100).optional(),
+  phone: z.string().min(5).max(30).optional(),
+  isDefault: z.boolean().optional(),
+})
+
 export function validateOrThrow<T>(schema: z.ZodSchema<T>, data: unknown): T {
   const result = schema.safeParse(data)
   if (!result.success) {

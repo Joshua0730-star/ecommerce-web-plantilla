@@ -1,3 +1,17 @@
+const DECIMAL_CURRENCIES = ["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "MGA", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"]
+
+export function isZeroDecimalCurrency(currency: string): boolean {
+  return DECIMAL_CURRENCIES.includes(currency.toUpperCase())
+}
+
+export function normalizeToStripe(amount: number, currency = "COP"): number {
+  return Math.round(amount * 100)
+}
+
+export function normalizeFromStripe(amount: number, currency = "COP"): number {
+  return amount / 100
+}
+
 export function formatPriceCOP(price: number): string {
   return new Intl.NumberFormat("es-CO", {
     style: "currency",
