@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUserFromCookies } from "@/lib/auth"
+import { normalizeToStripe } from "@/lib/utils/price"
 
 const processPaymentSchema = z.object({
   orderId: z.string().uuid(),
@@ -35,7 +36,7 @@ async function createStripeCheckoutSession(input: {
   input.order.items.forEach((item: any, index: number) => {
     body.set(`line_items[${index}][quantity]`, String(item.quantity))
     body.set(`line_items[${index}][price_data][currency]`, input.order.currency.toLowerCase())
-    body.set(`line_items[${index}][price_data][unit_amount]`, String(Math.round(Number(item.unitPrice) * 100)))
+    body.set(`line_items[${index}][price_data][unit_amount]`, String(normalizeToStripe(Number(item.unitPrice))))
     body.set(`line_items[${index}][price_data][product_data][name]`, item.product.name)
   })
 
@@ -92,13 +93,18 @@ async function processManualPsePayment(order: any) {
     })
 
     for (const item of order.items) {
-      await tx.inventory.update({
-        where: { productId: item.productId },
-        data: {
-          reserved: { decrement: item.quantity },
-          quantity: { decrement: item.quantity },
-        },
-      })
+      if (item.variant?.inventory) {
+        const toDecrement = Math.min(item.quantity, item.variant.inventory.reserved)
+        if (toDecrement > 0) {
+          await tx.inventory.update({
+            where: { variantId: item.variant.id },
+            data: {
+              reserved: { decrement: toDecrement },
+              quantity: { decrement: toDecrement },
+            },
+          })
+        }
+      }
     }
 
     return payment
@@ -134,7 +140,7 @@ export async function POST(request: NextRequest) {
 
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: user.id },
-    include: { items: { include: { product: true } } },
+    include: { items: { include: { product: true, variant: { include: { inventory: true } } } } },
   })
 
   if (!order) {

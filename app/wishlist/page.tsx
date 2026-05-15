@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useWishlist } from "@/contexts/app-context"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { getMainImageUrl } from "@/lib/utils/image"
 import { addToCart as addToCartService } from "@/app/actions/cart"
 import { toastSuccess, toastError } from "@/components/notifications/toast"
 
@@ -25,7 +26,7 @@ export default function WishlistPage() {
     try {
       const color = product.colors[0] || "default"
       const size = product.sizes[0] || "default"
-      const imageUrl = product.images?.[0]?.url || product.image || ""
+      const imageUrl = getMainImageUrl(product.images) || product.image || ""
       
       await addToCartService({
         productId: product.id,
@@ -89,9 +90,9 @@ export default function WishlistPage() {
             <Card key={product.id} className="group hover:shadow-lg transition-shadow">
               <CardContent className="p-0">
                 <div className="relative">
-                  {product.image || product.images?.[0]?.url ? (
+                  {product.image || getMainImageUrl(product.images) ? (
                     <Image
-                      src={getSupabaseImageUrl(product.image || product.images[0].url)}
+                      src={getSupabaseImageUrl(product.image || getMainImageUrl(product.images)!)}
                       alt={product.name}
                       fill
                       className="object-cover rounded-t-lg"
@@ -130,7 +131,7 @@ export default function WishlistPage() {
                       Agregar
                     </Button>
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/products/${product.id}`}>Ver</Link>
+                      <Link href={`/products/${product.slug || product.id}`}>Ver</Link>
                     </Button>
                   </div>
                 </div>

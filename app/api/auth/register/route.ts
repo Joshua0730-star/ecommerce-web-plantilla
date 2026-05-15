@@ -88,12 +88,9 @@ export async function POST(req: NextRequest) {
     },
   })
 
-  const devCode = process.env.NODE_ENV !== "production" ? code : undefined
-
   return NextResponse.json(
     {
       message: "Verifica tu correo con el código enviado",
-      devCode,
     },
     { status: 201 },
   )

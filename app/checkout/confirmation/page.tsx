@@ -24,7 +24,7 @@ export default async function ConfirmationPage({
   const params = await searchParams
 
   if (!params.session_id) {
-    redirect("/cart")
+    redirect("/")
   }
 
   const user = await getCurrentUserFromCookies()
@@ -32,28 +32,71 @@ export default async function ConfirmationPage({
     redirect("/login")
   }
 
-  const session = await stripe.checkout.sessions.retrieve(params.session_id)
+  let session = null
+  let order = null
+  let sessionError = null
 
-  if (!session || session.metadata?.userId !== user.id) {
-    redirect("/cart")
+  try {
+    session = await stripe.checkout.sessions.retrieve(params.session_id)
+  } catch (err) {
+    sessionError = (err as Error).message
+  }
+
+  if (!session || sessionError) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Verificando tu pago...</h1>
+            <p className="text-muted-foreground">Si el problema persiste, contacta soporte con tu ID de sesi\u00f3n.</p>
+            {params.session_id && (
+              <p className="text-xs text-muted-foreground mt-2 font-mono">Session: {params.session_id}</p>
+            )}
+            {sessionError && (
+              <p className="text-xs text-red-500 mt-2">Error: {sessionError}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (session.metadata?.userId !== user.id) {
+    redirect("/")
   }
 
   const orderId = session.metadata?.orderId
-  if (!orderId) {
-    redirect("/cart")
+  if (orderId) {
+    try {
+      order = await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          items: { include: { product: true } },
+          shippingAddress: true,
+          payment: true,
+        },
+      })
+    } catch (err) {
+      console.error("Failed to fetch order:", err)
+    }
   }
 
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    include: {
-      items: { include: { product: true } },
-      shippingAddress: true,
-      payment: true,
-    },
-  })
-
   if (!order) {
-    redirect("/cart")
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8 max-w-2xl">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Pedido encontrado</h1>
+            <p className="text-muted-foreground">El pedido est\u00e1 siendo procesado. Recibir\u00e1s un email de confirmaci\u00f3n pronto.</p>
+          </div>
+          <div className="flex justify-center">
+            <Button asChild>
+              <Link href="/account/orders">Ver mis pedidos</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const isPaid = order.payment?.status === "SUCCEEDED" || order.status === "PAID"

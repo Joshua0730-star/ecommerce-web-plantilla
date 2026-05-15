@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   const order = await prisma.order.findFirst({
     where: { id: orderId, userId: user.id },
-    include: { items: true },
+    include: { items: { include: { variant: { include: { inventory: true } } } } },
   })
 
   if (!order) {
@@ -109,13 +109,18 @@ export async function POST(request: NextRequest) {
       })
 
       for (const item of order.items) {
-        await tx.inventory.update({
-          where: { productId: item.productId },
-          data: {
-            reserved: { decrement: item.quantity },
-            quantity: { decrement: item.quantity },
-          },
-        })
+        if (item.variant?.inventory) {
+          const toDecrement = Math.min(item.quantity, item.variant.inventory.reserved)
+          if (toDecrement > 0) {
+            await tx.inventory.update({
+              where: { variantId: item.variant.id },
+              data: {
+                reserved: { decrement: toDecrement },
+                quantity: { decrement: toDecrement },
+              },
+            })
+          }
+        }
       }
     })
 

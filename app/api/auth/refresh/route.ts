@@ -7,10 +7,19 @@ import {
   rotateRefreshToken,
   signAccessToken,
   clearAuthCookies,
+  cleanupExpiredRefreshTokens,
 } from "@/lib/auth"
 import { rateLimit } from "@/lib/rate-limit"
 
+let lastCleanupTime = 0
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000 // 1 hour
+
 export async function POST(req: NextRequest) {
+  if (Date.now() - lastCleanupTime > CLEANUP_INTERVAL_MS) {
+    cleanupExpiredRefreshTokens().catch(() => {})
+    lastCleanupTime = Date.now()
+  }
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
   const limit = await rateLimit(`refresh:${ip}`)
   if (!limit.allowed) {

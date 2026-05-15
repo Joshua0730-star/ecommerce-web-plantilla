@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { productService } from "@/lib/services/product.service"
+import { getMainImageUrl } from "@/lib/utils/image"
 import { rateLimit } from "@/lib/rate-limit"
 import { log } from "@/lib/logger"
 
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest) {
       isNew: p.isNew,
       isBestseller: p.isBestseller,
       isLimited: p.isLimited,
-      image: p.images?.[0]?.url || null,
+      image: getMainImageUrl(p.images) || null,
       stock: p.stock || 0,
       rating: 0,
       reviewsCount: p._count?.reviews || 0,

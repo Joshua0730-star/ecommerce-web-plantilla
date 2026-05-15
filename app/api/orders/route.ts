@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getCurrentUserFromCookies } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 export async function GET(request: Request) {
   const user = await getCurrentUserFromCookies()
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
           items: {
             include: {
               product: {
-                select: { id: true, name: true, images: { take: 1, orderBy: { sortOrder: "asc" } } },
+                select: { id: true, name: true, images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] } },
               },
             },
           },
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
           id: item.id,
           productId: item.productId,
           productName: item.product.name,
-          productImage: item.product.images[0]?.url ?? null,
+          productImage: getMainImageUrl(item.product.images) ?? null,
           quantity: item.quantity,
           unitPrice: Number(item.unitPrice),
           subtotal: Number(item.subtotal),

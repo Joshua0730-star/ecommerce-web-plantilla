@@ -3,7 +3,11 @@ import { jwtVerify } from "jose"
 import { prisma } from "@/lib/prisma"
 import {
   findValidRefreshToken,
+  signAccessToken,
+  rotateRefreshToken,
   authCookies,
+  ACCESS_TOKEN_TTL,
+  REFRESH_TOKEN_TTL,
 } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -34,14 +38,17 @@ export async function GET(req: NextRequest) {
     const refreshToken = cookies[authCookies.refresh]
 
     let payload: { sub: string; email: string; name: string } | null = null
+    let needsTokenRefresh = false
 
     if (accessToken) {
       try {
         const result = await jwtVerify(accessToken, getSecret())
         payload = result.payload as { sub: string; email: string; name: string }
       } catch {
-        // Access token expired/invalid - try refresh token
+        needsTokenRefresh = true
       }
+    } else {
+      needsTokenRefresh = true
     }
 
     if (!payload && refreshToken) {
@@ -53,6 +60,7 @@ export async function GET(req: NextRequest) {
         })
         if (user) {
           payload = { sub: user.id, email: user.email, name: user.name }
+          needsTokenRefresh = true
         }
       }
     }
@@ -63,14 +71,38 @@ export async function GET(req: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { email: true, name: true },
+      select: { id: true, email: true, name: true, role: true },
     })
 
     if (!user) {
       return NextResponse.json({ authenticated: false }, { status: 401 })
     }
 
-    return NextResponse.json({ authenticated: true, user })
+    const response = NextResponse.json({ authenticated: true, user })
+
+    if (needsTokenRefresh && refreshToken) {
+      const [newAccessToken, rotated] = await Promise.all([
+        signAccessToken({ sub: user.id, email: user.email, name: user.name }),
+        rotateRefreshToken(refreshToken, user.id),
+      ])
+
+      response.cookies.set(authCookies.access, newAccessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: ACCESS_TOKEN_TTL,
+      })
+      response.cookies.set(authCookies.refresh, rotated.refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: REFRESH_TOKEN_TTL,
+      })
+    }
+
+    return response
   } catch {
     return NextResponse.json({ authenticated: false }, { status: 500 })
   }
