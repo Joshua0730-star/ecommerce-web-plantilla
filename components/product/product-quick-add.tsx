@@ -14,6 +14,7 @@ import { toastSuccess, toastError } from "@/components/notifications/toast"
 import { addToCart } from "@/app/actions/cart"
 import { useCart } from "@/contexts/app-context"
 import { formatPriceCOP, calculateDiscountPercentage } from "@/lib/utils/price"
+import { getMainImageUrl } from "@/lib/utils/image"
 import type { ProductBasic } from "@/types"
 
 interface ProductQuickAddTriggerProps {
@@ -149,7 +150,7 @@ export function ProductQuickAdd({
 
     setIsAdding(true)
     try {
-      const imageUrl = product.images?.[0]?.url || product.image || ""
+      const imageUrl = getMainImageUrl(product.images) || product.image || ""
       
       await addToCart({
         productId: product.id,

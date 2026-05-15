@@ -9,6 +9,7 @@ import { useCart } from "@/contexts/app-context"
 import { toastSuccess, toastError } from "@/components/notifications/toast"
 import { formatPriceCOP, calculateSubtotal, calculateDiscountPercentage } from "@/lib/utils/price"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { getMainImageUrl } from "@/lib/utils/image"
 import type { ProductBasic } from "@/types"
 
 interface ProductOptionSelectorProps {
@@ -139,7 +140,7 @@ export function ProductQuickAddDialogContent({
 
     setIsAdding(true)
     try {
-      const imageUrl = product.images?.[0]?.url || product.image || ""
+      const imageUrl = getMainImageUrl(product.images) || product.image || ""
       
       await addToCart({
         productId: product.id,
@@ -198,7 +199,7 @@ export function ProductQuickAddDialogContent({
       <div className="flex items-center gap-4">
         <div className="w-20 h-20 rounded-lg overflow-hidden bg-muted flex-shrink-0">
           <Image
-            src={getSupabaseImageUrl(product.images?.[0]?.url || product.image)}
+            src={getSupabaseImageUrl(getMainImageUrl(product.images) || product.image)}
             alt={product.name}
             fill
             sizes="80px"

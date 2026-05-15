@@ -8,7 +8,6 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { cn } from "@/lib/utils";
 
 interface CollectionItem {
   title: string;
@@ -23,56 +22,41 @@ export function NavigationMenu({
 }) {
   const items = collections.slice(0, 6);
 
+  if (items.length === 0) return null;
+
   return (
-    <NavigationMenuComponent className="hidden lg:flex">
+    <NavigationMenuComponent viewport={false} className="hidden lg:flex">
       <NavigationMenuList>
         <NavigationMenuItem>
           <NavigationMenuTrigger>Colecciones</NavigationMenuTrigger>
-          <NavigationMenuContent>
-            {items.length > 0 ? (
-              <ul className="grid gap-2 p-4 sm:w-[400px] md:w-[500px] lg:w-[600px] grid-cols-2">
-                {items.map((subItem) => (
-                  <li key={subItem.href}>
-                    <NavigationMenuLink asChild>
-                      <Link
-                        href={subItem.href}
-                        className={cn(
-                          "flex flex-col gap-1 select-none rounded-md p-3 hover:bg-accent hover:text-accent-foreground transition-colors",
-                        )}
-                      >
-                        <span className="text-sm font-medium">
-                          {subItem.title}
-                        </span>
-                        <span className="text-xs text-muted-foreground line-clamp-2">
-                          {subItem.description}
-                        </span>
-                      </Link>
-                    </NavigationMenuLink>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="p-4 text-sm text-muted-foreground">
-                No hay colecciones disponibles
-              </div>
-            )}
+          <NavigationMenuContent className="p-0">
+            <div className="grid grid-cols-2 gap-0 w-[400px]">
+              {items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={`/collections?category=${encodeURIComponent(item.title)}`}
+                  className="flex flex-col gap-1 p-4 hover:bg-muted transition-colors"
+                >
+                  <span className="text-sm font-semibold text-foreground">
+                    {item.title}
+                  </span>
+                  <span className="text-xs text-muted-foreground line-clamp-2">
+                    {item.description}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </NavigationMenuContent>
         </NavigationMenuItem>
 
         <NavigationMenuItem>
-          <NavigationMenuLink
-            asChild
-            className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors"
-          >
+          <NavigationMenuLink asChild className="text-sm font-medium px-4 py-2">
             <Link href="/about">Nosotros</Link>
           </NavigationMenuLink>
         </NavigationMenuItem>
 
         <NavigationMenuItem>
-          <NavigationMenuLink
-            asChild
-            className="text-sm font-medium px-4 py-2 hover:text-foreground transition-colors"
-          >
+          <NavigationMenuLink asChild className="text-sm font-medium px-4 py-2">
             <Link href="/contact">Contacto</Link>
           </NavigationMenuLink>
         </NavigationMenuItem>

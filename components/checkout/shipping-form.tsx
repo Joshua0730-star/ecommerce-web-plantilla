@@ -64,6 +64,12 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
         return
       }
 
+      if (!result.checkoutUrl) {
+        setServerError("No se pudo generar el enlace de pago. Intenta de nuevo.")
+        setIsLoading(false)
+        return
+      }
+
       window.location.href = result.checkoutUrl
     } catch (err) {
       console.error("Checkout error:", err)

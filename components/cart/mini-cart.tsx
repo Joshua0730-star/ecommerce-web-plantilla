@@ -62,7 +62,7 @@ export function MiniCart({ open, onOpenChange, item }: MiniCartProps) {
       }
 
       if (!authenticated) {
-        const refreshRes = await fetch("/api/auth/refresh", { method: "POST" })
+        const refreshRes = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
         if (refreshRes.ok) {
           authenticated = true
         }

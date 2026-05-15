@@ -1,139 +1,159 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import Image from "next/image"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { ProductQuickAdd } from "@/components/product/product-quick-add"
-import { WishlistButton } from "@/components/wishlist/wishlist-button"
-import { formatPriceCOP } from "@/lib/utils/price"
-import { getSupabaseImageUrl } from "@/lib/image-utils"
-import { getColorHex } from "@/lib/product-colors"
-import { ShoppingBag, Heart, Star, ChevronLeft, ChevronRight } from "lucide-react"
+import { useState, useEffect } from "react";
+import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { ProductQuickAdd } from "@/components/product/product-quick-add";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
+import { formatPriceCOP } from "@/lib/utils/price";
+import { getSupabaseImageUrl } from "@/lib/image-utils";
+import { getMainImageUrl } from "@/lib/utils/image";
+import { getColorHex } from "@/lib/product-colors";
+import {
+  ShoppingBag,
+  Heart,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+} from "lucide-react";
 
 interface ColorOption {
-  id: string
-  name: string
-  value: string
-  available: boolean
-  images: { id: string; url: string }[]
+  id: string;
+  name: string;
+  value: string;
+  available: boolean;
+  images: { id: string; url: string }[];
 }
 
 interface SizeOption {
-  id: string
-  name: string
-  available: boolean
+  id: string;
+  name: string;
+  available: boolean;
 }
 
 interface VariantStock {
-  color: string
-  size: string
-  stock: number
-  images: { id: string; url: string }[]
+  color: string;
+  size: string;
+  stock: number;
+  images: { id: string; url: string }[];
 }
 
 interface Review {
-  id: string
-  rating: number
-  comment: string | null
-  createdAt: Date
-  user: { name: string | null } | null
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: Date;
+  user: { name: string | null } | null;
 }
 
 interface ProductData {
-  id: string
-  name: string
-  slug: string
-  description: string | null
-  category: string | null
-  sku: string
-  price: number
-  originalPrice: number | null
-  isNew: boolean
-  isLimited: boolean
-  isBestseller: boolean
-  features: string[]
-  images: { id: string; url: string; alt: string | null }[]
-  reviews: Review[]
-  formattedColors: ColorOption[]
-  formattedSizes: SizeOption[]
-  variantsData: VariantStock[]
-  defaultColorId: string | null
-  defaultSizeId: string | null
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  category: string | null;
+  sku: string;
+  price: number;
+  originalPrice: number | null;
+  isNew: boolean;
+  isLimited: boolean;
+  isBestseller: boolean;
+  features: string[];
+  images: { id: string; url: string; alt: string | null }[];
+  reviews: Review[];
+  formattedColors: ColorOption[];
+  formattedSizes: SizeOption[];
+  variantsData: VariantStock[];
+  defaultColorId: string | null;
+  defaultSizeId: string | null;
 }
 
 interface ProductDetailProps {
-  product: ProductData
-  reviewsStats: { _avg: { rating: number | null }; _count: { id: number } }
+  product: ProductData;
+  reviewsStats: { _avg: { rating: number | null }; _count: { id: number } };
 }
 
 export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
-  const [selectedColor, setSelectedColor] = useState(product.defaultColorId || "")
-  const [selectedSize, setSelectedSize] = useState(product.defaultSizeId || "")
-  const [currentImageIndex, setCurrentImageIndex] = useState(0)
-  const [autoPlayInterval, setAutoPlayInterval] = useState<NodeJS.Timeout | null>(null)
+  const [selectedColor, setSelectedColor] = useState(
+    product.defaultColorId || "",
+  );
+  const [selectedSize, setSelectedSize] = useState(product.defaultSizeId || "");
+  const [quantity, setQuantity] = useState(1);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [autoPlayInterval, setAutoPlayInterval] =
+    useState<NodeJS.Timeout | null>(null);
 
   const currentVariant = product.variantsData.find(
     (v) =>
       v.color.toLowerCase() === selectedColor.toLowerCase() &&
-      v.size.toUpperCase() === selectedSize.toUpperCase()
-  )
-  const stock = currentVariant?.stock || 0
+      v.size.toUpperCase() === selectedSize.toUpperCase(),
+  );
+  const stock = currentVariant?.stock || 0;
 
   const currentColorData = product.formattedColors.find(
-    (c) => c.id.toLowerCase() === selectedColor.toLowerCase()
-  )
+    (c) => c.id.toLowerCase() === selectedColor.toLowerCase(),
+  );
 
-  const variantImages = currentColorData?.images || []
-  const productImages = product.images || []
-  const displayImages = variantImages.length > 0 ? variantImages : productImages
-  const hasVariantImages = variantImages.length > 0
+  const variantImages = currentColorData?.images || [];
+  const productImages = product.images || [];
+  const displayImages =
+    variantImages.length > 0 ? variantImages : productImages;
+  const hasVariantImages = variantImages.length > 0;
 
-  const mainImage = displayImages.length > 0
-    ? getSupabaseImageUrl(displayImages[currentImageIndex]?.url)
-    : "/placeholder.svg"
+  const mainImage =
+    displayImages.length > 0
+      ? getSupabaseImageUrl(displayImages[currentImageIndex]?.url)
+      : "/placeholder.svg";
 
-  const hasDiscount = product.originalPrice && product.originalPrice > product.price
+  const hasDiscount =
+    product.originalPrice && product.originalPrice > product.price;
   const discountPercent = hasDiscount
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0
+    ? Math.round(
+        ((product.originalPrice - product.price) / product.originalPrice) * 100,
+      )
+    : 0;
 
-  const hasColors = product.formattedColors.length > 0
-  const hasSizes = product.formattedSizes.length > 0
+  const hasColors = product.formattedColors.length > 0;
+  const hasSizes = product.formattedSizes.length > 0;
 
   useEffect(() => {
     if (currentImageIndex >= displayImages.length) {
-      setCurrentImageIndex(0)
+      setCurrentImageIndex(0);
     }
-  }, [displayImages.length])
+  }, [displayImages.length]);
 
   useEffect(() => {
     if (hasVariantImages && displayImages.length > 1) {
-      if (autoPlayInterval) clearInterval(autoPlayInterval)
+      if (autoPlayInterval) clearInterval(autoPlayInterval);
       const interval = setInterval(() => {
-        setCurrentImageIndex((prev) => (prev + 1) % displayImages.length)
-      }, 8000)
-      setAutoPlayInterval(interval)
+        setCurrentImageIndex((prev) => (prev + 1) % displayImages.length);
+      }, 8000);
+      setAutoPlayInterval(interval);
     }
     return () => {
-      if (autoPlayInterval) clearInterval(autoPlayInterval)
-    }
-  }, [hasVariantImages, displayImages.length, selectedColor])
+      if (autoPlayInterval) clearInterval(autoPlayInterval);
+    };
+  }, [hasVariantImages, displayImages.length, selectedColor]);
 
   const nextImage = () => {
-    setCurrentImageIndex((prev) => (prev + 1) % displayImages.length)
-  }
+    setCurrentImageIndex((prev) => (prev + 1) % displayImages.length);
+  };
 
   const prevImage = () => {
-    setCurrentImageIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length)
-  }
+    setCurrentImageIndex(
+      (prev) => (prev - 1 + displayImages.length) % displayImages.length,
+    );
+  };
 
   const handleColorChange = (colorId: string) => {
-    setSelectedColor(colorId)
-    setCurrentImageIndex(0)
-    if (autoPlayInterval) clearInterval(autoPlayInterval)
-  }
+    setSelectedColor(colorId);
+    setCurrentImageIndex(0);
+    if (autoPlayInterval) clearInterval(autoPlayInterval);
+  };
 
   return (
     <>
@@ -173,7 +193,10 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
 
           <div className="absolute top-4 left-4 flex flex-col gap-2">
             {product.isNew && (
-              <Badge variant="default" className="bg-accent text-accent-foreground">
+              <Badge
+                variant="default"
+                className="bg-accent text-accent-foreground"
+              >
                 Nuevo
               </Badge>
             )}
@@ -225,7 +248,9 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
           <div className="text-sm text-muted-foreground uppercase tracking-wide mb-2">
             {product.category || "CAP-BROS"}
           </div>
-          <h1 className="text-4xl font-bold tracking-tight mb-4">{product.name}</h1>
+          <h1 className="text-4xl font-bold tracking-tight mb-4">
+            {product.name}
+          </h1>
           <div className="flex items-center gap-4 mb-4">
             <div className="flex items-center gap-1">
               {Array.from({ length: 5 }).map((_, i) => (
@@ -247,7 +272,9 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
 
         <div className="space-y-2">
           <div className="flex items-baseline gap-4">
-            <span className="text-4xl font-bold">{formatPriceCOP(product.price)}</span>
+            <span className="text-4xl font-bold">
+              {formatPriceCOP(product.price)}
+            </span>
             {hasDiscount && (
               <span className="text-xl text-muted-foreground line-through">
                 {formatPriceCOP(product.originalPrice)}
@@ -266,7 +293,9 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
         {product.description && (
           <div>
             <h3 className="font-semibold mb-2">Descripción</h3>
-            <p className="text-muted-foreground leading-relaxed">{product.description}</p>
+            <p className="text-muted-foreground leading-relaxed">
+              {product.description}
+            </p>
           </div>
         )}
 
@@ -275,7 +304,10 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             <h3 className="font-semibold mb-2">Características</h3>
             <ul className="space-y-2">
               {product.features.map((feature, idx) => (
-                <li key={idx} className="flex items-center gap-2 text-muted-foreground">
+                <li
+                  key={idx}
+                  className="flex items-center gap-2 text-muted-foreground"
+                >
                   <span className="w-1.5 h-1.5 rounded-full bg-accent" />
                   {feature}
                 </li>
@@ -291,7 +323,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
                 Color:{" "}
                 <span className="font-normal text-muted-foreground">
                   {product.formattedColors.find(
-                    (c) => c.id.toLowerCase() === selectedColor.toLowerCase()
+                    (c) => c.id.toLowerCase() === selectedColor.toLowerCase(),
                   )?.name || "Selecciona un color"}
                 </span>
               </h3>
@@ -327,7 +359,9 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
               ))}
             </div>
             {product.formattedColors.some((c) => !c.available) && (
-              <p className="text-xs text-muted-foreground">Los colores tachados no están disponibles</p>
+              <p className="text-xs text-muted-foreground">
+                Los colores tachados no están disponibles
+              </p>
             )}
           </div>
         )}
@@ -339,14 +373,15 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
                 Talla:{" "}
                 <span className="font-normal text-muted-foreground">
                   {product.formattedSizes.find(
-                    (s) => s.id.toUpperCase() === selectedSize.toUpperCase()
+                    (s) => s.id.toUpperCase() === selectedSize.toUpperCase(),
                   )?.name || "Selecciona una talla"}
                 </span>
               </h3>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
               {product.formattedSizes.map((size) => {
-                const isSelected = selectedSize.toUpperCase() === size.id.toUpperCase()
+                const isSelected =
+                  selectedSize.toUpperCase() === size.id.toUpperCase();
                 return (
                   <div key={size.id} className="relative">
                     <button
@@ -366,11 +401,13 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
                       </div>
                     )}
                   </div>
-                )
+                );
               })}
             </div>
             {product.formattedSizes.some((s) => !s.available) && (
-              <p className="text-xs text-muted-foreground">Las tallas tachadas no están disponibles</p>
+              <p className="text-xs text-muted-foreground">
+                Las tallas tachadas no están disponibles
+              </p>
             )}
           </div>
         )}
@@ -379,10 +416,57 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <span className={`text-sm font-medium ${stock > 0 ? "text-green-600" : "text-red-600"}`}>
+            <span
+              className={`text-sm font-medium ${stock > 0 ? "text-green-600" : "text-red-600"}`}
+            >
               {stock > 0 ? `${stock} disponibles` : "Agotado"}
             </span>
-            <span className="text-sm text-muted-foreground">SKU: {product.sku}</span>
+            <span className="text-sm text-muted-foreground">
+              SKU: {product.sku}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Cantidad
+          </span>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center border border-border rounded-lg overflow-hidden bg-background">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity <= 1 || stock === 0}
+                className="h-10 w-10 rounded-none"
+                aria-label="Disminuir cantidad"
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <span
+                className="w-12 text-center text-base font-semibold tabular-nums"
+                aria-live="polite"
+              >
+                {quantity}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+                disabled={quantity >= stock || stock === 0}
+                className="h-10 w-10 rounded-none"
+                aria-label="Aumentar cantidad"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+            {stock > 0 && quantity >= stock && (
+              <span className="text-xs text-muted-foreground">
+                Máximo disponible
+              </span>
+            )}
           </div>
         </div>
 
@@ -400,6 +484,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             }}
             initialColor={selectedColor}
             initialSize={selectedSize}
+            initialQuantity={quantity}
           >
             <Button size="lg" className="flex-1" disabled={stock === 0}>
               <ShoppingBag className="h-5 w-5 mr-2" />
@@ -409,9 +494,10 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
 
           <WishlistButton
             productId={product.id}
+            productSlug={product.slug}
             productName={product.name}
             productPrice={product.price}
-            productImage={product.images?.[0]?.url}
+            productImage={getMainImageUrl(product.images)}
             className="flex-1"
             size="lg"
           />
@@ -433,7 +519,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
         </div>
       </div>
     </>
-  )
+  );
 }
 
 function Check({ className }: { className?: string }) {
@@ -450,5 +536,5 @@ function Check({ className }: { className?: string }) {
     >
       <polyline points="20 6 9 17 4 12" />
     </svg>
-  )
+  );
 }

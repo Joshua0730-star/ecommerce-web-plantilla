@@ -25,20 +25,13 @@ export function MobileMenu({ collections = [] }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const collectionItems = collections.slice(0, 6).map(c => ({
     title: c.title,
-    href: c.href
+    href: `/collections?category=${encodeURIComponent(c.title)}`
   }))
 
   const mobileMenuItems = [
     {
       title: "Colecciones",
-      items: collectionItems.length > 0 ? collectionItems : [
-        { title: "Snapback", href: "/collections/snapback" },
-        { title: "Dad Hat", href: "/collections/dad-hat" },
-        { title: "Trucker", href: "/collections/trucker" },
-        { title: "Fitted", href: "/collections/fitted" },
-        { title: "Bucket Hat", href: "/collections/bucket" },
-        { title: "Beanie", href: "/collections/beanie" },
-      ],
+      items: collectionItems,
     },
   ];
 

@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
 import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 interface Product {
   id: string
@@ -48,8 +49,9 @@ function ProductCard({ product }: { product: Product }) {
   }
 
   const getMainImage = () => {
-    if (product.images && product.images.length > 0) {
-      return getSupabaseImageUrl(product.images[0].url)
+    const mainUrl = getMainImageUrl(product.images)
+    if (mainUrl) {
+      return getSupabaseImageUrl(mainUrl)
     }
     if (product.image) {
       return getSupabaseImageUrl(product.image)
@@ -94,6 +96,7 @@ function ProductCard({ product }: { product: Product }) {
         <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <WishlistButton 
             productId={product.id} 
+            productSlug={product.slug}
             productName={product.name}
             productPrice={product.price}
             productImage={mainImage}

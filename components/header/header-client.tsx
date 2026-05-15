@@ -22,17 +22,16 @@ export function HeaderClient() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await fetch("/api/categories", { 
-          cache: "no-store",
-          next: { revalidate: 300 }
-        })
+        const res = await fetch("/api/categories", { cache: "no-store" })
         const data = await res.json()
-        const items = data.map((c: any) => ({
-          title: c.name,
-          href: `/collections/${c.slug}`,
-          description: c.description
-        }))
-        setCategories(items)
+        if (Array.isArray(data) && data.length > 0) {
+          const items = data.map((c: any) => ({
+            title: c.name,
+            href: `/collections?category=${encodeURIComponent(c.name)}`,
+            description: c.description || `${c.name} para cualquier ocasión`,
+          }))
+          setCategories(items)
+        }
       } catch (error) {
         console.error("Error fetching categories:", error)
       }

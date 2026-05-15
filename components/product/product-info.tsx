@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProductPriceDisplay } from "./product-display"
 import { StockIndicator } from "./product-display"
 import { WishlistButton } from "@/components/wishlist/wishlist-button"
+import { getMainImageUrl } from "@/lib/utils/image"
 import type { ProductBasic } from "@/types"
 
 export interface ProductDetail extends ProductBasic {
@@ -127,9 +128,10 @@ export function ProductInfo({
         <div className="flex gap-3">
           <WishlistButton
             productId={product.id}
+            productSlug={product.slug}
             productName={product.name}
             productPrice={product.price}
-            productImage={product.images?.[0]?.url}
+            productImage={getMainImageUrl(product.images)}
             className="flex-1"
             size="lg"
           />

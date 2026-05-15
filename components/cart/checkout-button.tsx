@@ -32,7 +32,7 @@ export function CheckoutButton({ itemsCount = 0 }: CheckoutButtonProps) {
       }
 
       if (!authenticated) {
-        const refreshRes = await fetch("/api/auth/refresh", { method: "POST" })
+        const refreshRes = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
         if (refreshRes.ok) {
           authenticated = true
         }
