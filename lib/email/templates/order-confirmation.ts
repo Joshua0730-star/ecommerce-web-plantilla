@@ -85,7 +85,7 @@ export function buildOrderConfirmationEmail(data: OrderEmailData): { html: strin
   })
 
   const text = [
-    `CAP-BROS - Confirmación de Pedido #${orderNum}`,
+    `ShopyJay - Confirmación de Pedido #${orderNum}`,
     "",
     data.customerName ? `Hola ${data.customerName},` : "Hola,",
     "",
@@ -104,6 +104,6 @@ export function buildOrderConfirmationEmail(data: OrderEmailData): { html: strin
   return {
     html,
     text,
-    subject: `Pedido #${orderNum} confirmado — CAP-BROS`,
+    subject: `Pedido #${orderNum} confirmado — ShopyJay`,
   }
 }

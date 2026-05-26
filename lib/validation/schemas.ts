@@ -50,7 +50,7 @@ export const CheckoutSchema = z.object({
   })).min(1),
   shippingAddress: CreateAddressSchema,
   billingAddress: CreateAddressSchema.optional(),
-  paymentMethod: z.enum(["STRIPE", "PAYPAL", "MANUAL"]).optional(),
+  paymentMethod: z.enum(["WOMPI", "MANUAL"]).optional(),
   notes: z.string().max(500).optional(),
 })
 

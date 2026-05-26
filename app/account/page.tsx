@@ -1,15 +1,18 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { useEffect, useState } from "react"
-import { Home, User, ShoppingBag, ArrowRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { AccountOverview } from "./account-overview"
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { Home, User, ShoppingBag, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AccountOverview } from "./account-overview";
 
 function GuestView() {
   return (
     <div className="container mx-auto px-4 py-16">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 mb-8 text-sm">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-2 mb-8 text-sm"
+      >
         <Button variant="ghost" size="sm" asChild>
           <Link href="/">
             <Home className="h-4 w-4" />
@@ -41,7 +44,7 @@ function GuestView() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/register?next=/account">Crear cuenta</Link>
+            <Link href="/login?tab=register&next=/account">Crear cuenta</Link>
           </Button>
         </div>
 
@@ -55,7 +58,7 @@ function GuestView() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 function AccountSkeleton() {
@@ -68,43 +71,13 @@ function AccountSkeleton() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default function AccountPage() {
-  const [status, setStatus] = useState<"loading" | "authed" | "guest">("loading")
+  const { status } = useSession();
 
-  useEffect(() => {
-    let mounted = true
-
-    const check = async () => {
-      try {
-        let res = await fetch("/api/auth/me", { cache: "no-store", credentials: "include" })
-        let data = await res.json().catch(() => ({}))
-
-        if (!res.ok || !data?.user) {
-          // Intentar refrescar la sesión antes de declarar guest
-          const refresh = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
-          if (refresh.ok) {
-            res = await fetch("/api/auth/me", { cache: "no-store", credentials: "include" })
-            data = await res.json().catch(() => ({}))
-          }
-        }
-
-        if (!mounted) return
-        setStatus(res.ok && data?.user ? "authed" : "guest")
-      } catch {
-        if (mounted) setStatus("guest")
-      }
-    }
-
-    check()
-    return () => {
-      mounted = false
-    }
-  }, [])
-
-  if (status === "loading") return <AccountSkeleton />
-  if (status === "guest") return <GuestView />
-  return <AccountOverview />
+  if (status === "loading") return <AccountSkeleton />;
+  if (status === "unauthenticated") return <GuestView />;
+  return <AccountOverview />;
 }

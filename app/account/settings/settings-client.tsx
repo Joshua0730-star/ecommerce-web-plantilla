@@ -118,7 +118,7 @@ export function SettingsClient() {
 
   const loadUser = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me", {
+      const res = await fetch("/api/account/profile", {
         cache: "no-store",
         credentials: "include",
       });

@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import Image from "next/image"
-import { ArrowRight, Star } from "lucide-react"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import Image from "next/image";
+import { ArrowRight, Star } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 export function HeroSection() {
   return (
@@ -38,8 +38,9 @@ export function HeroSection() {
               </h1>
 
               <p className="text-xl text-muted-foreground max-w-lg leading-relaxed">
-                Descubre gorras premium diseñadas para quienes no se conforman con lo ordinario. Cada pieza cuenta una
-                historia única de calidad y estilo urbano.
+                Descubre gorras premium diseñadas para quienes no se conforman
+                con lo ordinario. Cada pieza cuenta una historia única de
+                calidad y estilo urbano.
               </p>
             </div>
 
@@ -50,9 +51,9 @@ export function HeroSection() {
                   <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </Button>
               </Link>
-              <Link href="/exclusives">
+              <Link href="/about">
                 <Button variant="outline" size="lg">
-                  Ver Exclusivas
+                  Conócenos
                 </Button>
               </Link>
             </div>
@@ -61,15 +62,21 @@ export function HeroSection() {
             <div className="flex items-center gap-8 pt-8 border-t border-border/50">
               <div>
                 <div className="text-2xl font-bold">500+</div>
-                <div className="text-sm text-muted-foreground">Diseños únicos</div>
+                <div className="text-sm text-muted-foreground">
+                  Diseños únicos
+                </div>
               </div>
               <div>
                 <div className="text-2xl font-bold">10K+</div>
-                <div className="text-sm text-muted-foreground">Clientes satisfechos</div>
+                <div className="text-sm text-muted-foreground">
+                  Clientes satisfechos
+                </div>
               </div>
               <div>
                 <div className="text-2xl font-bold">4.9</div>
-                <div className="text-sm text-muted-foreground">Rating promedio</div>
+                <div className="text-sm text-muted-foreground">
+                  Rating promedio
+                </div>
               </div>
             </div>
           </div>
@@ -80,7 +87,7 @@ export function HeroSection() {
               <div className="absolute inset-0 bg-gradient-to-br from-accent/20 to-transparent rounded-full blur-3xl" />
               <Image
                 src="/premium-black-snapback-cap-floating-with-dramatic-.jpg"
-                alt="Gorra premium Cap's Bro"
+                alt="Producto premium ShopyJay"
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -106,5 +113,5 @@ export function HeroSection() {
         </div>
       </div>
     </section>
-  )
+  );
 }

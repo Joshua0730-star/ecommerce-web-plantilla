@@ -75,7 +75,7 @@ interface EmailJobData {
   data: Record<string, unknown>
 }
 
-logger.info("Starting CAP-BROS Worker...")
+logger.info("Starting ShopyJay Worker...")
 
 async function sendOrderConfirmationEmail(data: OrderJobData) {
   logger.info(`[Email] Sending order confirmation for ${data.orderId}`)
@@ -102,7 +102,7 @@ async function sendOrderConfirmationEmail(data: OrderJobData) {
   })
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || "CAP-BROS <noreply@capbros.com>",
+    from: process.env.SMTP_FROM || "ShopyJay <noreply@shopyjay.com>",
     to: data.email,
     subject,
     html,
@@ -179,7 +179,7 @@ const emailWorker = new Worker<EmailJobData>(
     })
 
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || "CAP-BROS <noreply@capbros.com>",
+      from: process.env.SMTP_FROM || "ShopyJay <noreply@shopyjay.com>",
       to: job.data.to,
       subject: job.data.subject,
       html: job.data.data.html as string || "",
@@ -218,4 +218,4 @@ process.on("SIGINT", async () => {
   process.exit(0)
 })
 
-logger.info("CAP-BROS Worker is running. Press Ctrl+C to stop.")
+logger.info("ShopyJay Worker is running. Press Ctrl+C to stop.")

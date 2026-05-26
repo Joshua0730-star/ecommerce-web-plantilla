@@ -1,15 +1,18 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import { Loader2, CreditCard, ArrowRight, AlertCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { createCheckoutSession, type ShippingData } from "@/app/actions/checkout"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2, CreditCard, ArrowRight, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  createCheckoutSession,
+  type ShippingData,
+} from "@/app/actions/checkout";
 
 const shippingSchema = z.object({
   firstName: z.string().min(1, "Nombre requerido").max(80),
@@ -22,18 +25,18 @@ const shippingSchema = z.object({
   zipCode: z.string().max(20).optional().default(""),
   country: z.string().max(60).optional().default("CO"),
   notes: z.string().max(500).optional(),
-})
+});
 
-type FormData = z.infer<typeof shippingSchema>
+type FormData = z.infer<typeof shippingSchema>;
 
 interface ShippingFormProps {
-  defaultEmail?: string
-  defaultName?: string
+  defaultEmail?: string;
+  defaultName?: string;
 }
 
 export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
-  const [isLoading, setIsLoading] = useState(false)
-  const [serverError, setServerError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -49,36 +52,40 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
       state: "",
       zipCode: "",
     },
-  })
+  });
 
   const onSubmit = async (data: FormData) => {
-    setIsLoading(true)
-    setServerError(null)
+    setIsLoading(true);
+    setServerError(null);
 
     try {
-      const result = await createCheckoutSession(data as ShippingData)
+      const result = await createCheckoutSession(data as ShippingData);
 
       if (!result.success) {
-        setServerError(result.error)
-        setIsLoading(false)
-        return
+        setServerError(result.error);
+        setIsLoading(false);
+        return;
       }
 
       if (!result.checkoutUrl) {
-        setServerError("No se pudo generar el enlace de pago. Intenta de nuevo.")
-        setIsLoading(false)
-        return
+        setServerError(
+          "No se pudo generar el enlace de pago. Intenta de nuevo.",
+        );
+        setIsLoading(false);
+        return;
       }
 
-      window.location.href = result.checkoutUrl
+      window.location.href = result.checkoutUrl;
     } catch (err) {
-      console.error("Checkout error:", err)
+      console.error("Checkout error:", err);
       setServerError(
-        err instanceof Error ? err.message : "Error inesperado. Intenta de nuevo."
-      )
-      setIsLoading(false)
+        err instanceof Error
+          ? err.message
+          : "Error inesperado. Intenta de nuevo.",
+      );
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -104,7 +111,9 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
               disabled={isLoading}
             />
             {errors.firstName && (
-              <p className="text-sm text-destructive">{errors.firstName.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.firstName.message}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -116,7 +125,9 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
               disabled={isLoading}
             />
             {errors.lastName && (
-              <p className="text-sm text-destructive">{errors.lastName.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.lastName.message}
+              </p>
             )}
           </div>
         </div>
@@ -163,7 +174,9 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
               disabled={isLoading}
             />
             {errors.address && (
-              <p className="text-sm text-destructive">{errors.address.message}</p>
+              <p className="text-sm text-destructive">
+                {errors.address.message}
+              </p>
             )}
           </div>
 
@@ -177,7 +190,9 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
                 disabled={isLoading}
               />
               {errors.city && (
-                <p className="text-sm text-destructive">{errors.city.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.city.message}
+                </p>
               )}
             </div>
             <div className="space-y-2">
@@ -241,8 +256,8 @@ export function ShippingForm({ defaultEmail, defaultName }: ShippingFormProps) {
       </Button>
 
       <p className="text-xs text-center text-muted-foreground">
-        Serás redirigido a Stripe para completar el pago de forma segura.
+        Serás redirigido a Wompi para completar el pago (Nequi, PSE, tarjetas).
       </p>
     </form>
-  )
+  );
 }

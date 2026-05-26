@@ -31,12 +31,12 @@ async function testResendConnection() {
   const { data, error } = await resend.emails.send({
     from: process.env.EMAIL_FROM || "onboarding@resend.dev",
     to: process.env.EMAIL_FROM || "onboarding@resend.dev",
-    subject: "Test - CAP-BROS Email",
+    subject: "Test - ShopyJay Email",
     html: `
       <!DOCTYPE html>
       <html>
       <body style="font-family: sans-serif; padding: 20px;">
-        <h1 style="color: #e94560;">CAP-BROS</h1>
+        <h1 style="color: #e94560;">ShopyJay</h1>
         <p>✅ Email de prueba enviado correctamente!</p>
         <p>Timestamp: ${new Date().toISOString()}</p>
       </body>

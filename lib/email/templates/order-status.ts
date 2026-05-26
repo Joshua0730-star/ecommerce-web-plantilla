@@ -68,13 +68,13 @@ export function buildOrderStatusEmail(data: OrderStatusEmailData): { html: strin
       ${data.status === "DELIVERED" ? `
       <div style="text-align:center;margin:20px 0;">
         <p style="color:${BRAND.muted};font-size:13px;">¿Tienes alguna pregunta sobre tu pedido?</p>
-        <p style="color:${BRAND.text};font-size:14px;">Contáctanos en <a href="mailto:soporte@capbros.com" style="color:${BRAND.accent};">soporte@capbros.com</a></p>
+        <p style="color:${BRAND.text};font-size:14px;">Contáctanos en <a href="mailto:soporte@shopyjay.com" style="color:${BRAND.accent};">soporte@shopyjay.com</a></p>
       </div>` : ""}
     `,
   })
 
   const text = [
-    `CAP-BROS - Pedido #${orderNum} — ${config.label}`,
+    `ShopyJay - Pedido #${orderNum} — ${config.label}`,
     "",
     data.customerName ? `Hola ${data.customerName},` : "Hola,",
     "",
@@ -88,6 +88,6 @@ export function buildOrderStatusEmail(data: OrderStatusEmailData): { html: strin
   return {
     html,
     text,
-    subject: `Pedido #${orderNum} — ${config.label} | CAP-BROS`,
+    subject: `Pedido #${orderNum} — ${config.label} | ShopyJay`,
   }
 }

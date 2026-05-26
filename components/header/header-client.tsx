@@ -1,44 +1,45 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Heart, User, Truck, Package } from "lucide-react"
-import { Logo } from "@/components/ui/logo"
-import { SearchBar } from "./search-bar"
-import { NavigationMenu } from "./navigation-menu"
-import { MobileMenu } from "./mobile-menu"
-import { CartButton } from "./cart-button"
-import { Button } from "@/components/ui/button"
-import Link from "next/link"
+import { useState, useEffect } from "react";
+import { Heart, User, Truck, Package } from "lucide-react";
+import { Logo } from "@/components/ui/logo";
+import { SearchBar } from "./search-bar";
+import { NavigationMenu } from "./navigation-menu";
+import { MobileMenu } from "./mobile-menu";
+import { CartButton } from "./cart-button";
+import { MobileSearch } from "./mobile-search";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 interface CollectionItem {
-  title: string
-  href: string
-  description: string
+  title: string;
+  href: string;
+  description: string;
 }
 
 export function HeaderClient() {
-  const [categories, setCategories] = useState<CollectionItem[]>([])
+  const [categories, setCategories] = useState<CollectionItem[]>([]);
 
   useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await fetch("/api/categories", { cache: "no-store" })
-        const data = await res.json()
+        const res = await fetch("/api/categories", { cache: "no-store" });
+        const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           const items = data.map((c: any) => ({
             title: c.name,
             href: `/collections?category=${encodeURIComponent(c.name)}`,
             description: c.description || `${c.name} para cualquier ocasión`,
-          }))
-          setCategories(items)
+          }));
+          setCategories(items);
         }
       } catch (error) {
-        console.error("Error fetching categories:", error)
+        console.error("Error fetching categories:", error);
       }
     }
 
-    fetchCategories()
-  }, [])
+    fetchCategories();
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -70,18 +71,7 @@ export function HeaderClient() {
           </div>
 
           <div className="flex items-center space-x-2">
-            <div className="md:hidden">
-              <Button variant="ghost" size="sm">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </Button>
-            </div>
+            <MobileSearch />
 
             <Button variant="ghost" size="sm" asChild>
               <Link href="/wishlist">
@@ -102,5 +92,5 @@ export function HeaderClient() {
         </div>
       </div>
     </header>
-  )
+  );
 }

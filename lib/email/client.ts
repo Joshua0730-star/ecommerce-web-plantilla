@@ -11,5 +11,5 @@ export function getEmailFrom(): string {
 }
 
 export function getAppUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || "https://capbros.com"
+  return process.env.NEXT_PUBLIC_APP_URL || "https://shopyjay.com"
 }

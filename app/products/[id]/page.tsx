@@ -1,34 +1,34 @@
-import { notFound } from "next/navigation"
-import { Metadata } from "next"
-import Link from "next/link"
-import { prisma } from "@/lib/prisma"
-import { ProductDetail } from "@/components/product/product-detail"
+import { notFound } from "next/navigation";
+import { Metadata } from "next";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { ProductDetail } from "@/components/product/product-detail";
 
-export const revalidate = 300
+export const revalidate = 300;
 
 interface Props {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }
 
 type ColorOption = {
-  id: string
-  name: string
-  value: string
-  available: boolean
-  images: { id: string; url: string }[]
-}
+  id: string;
+  name: string;
+  value: string;
+  available: boolean;
+  images: { id: string; url: string }[];
+};
 
 type SizeOption = {
-  id: string
-  name: string
-  available: boolean
-}
+  id: string;
+  name: string;
+  available: boolean;
+};
 
 type VariantWithStock = {
-  color: string | null
-  size: string | null
-  inventory: { quantity: number; reserved: number } | null
-}
+  color: string | null;
+  size: string | null;
+  inventory: { quantity: number; reserved: number } | null;
+};
 
 async function getProduct(id: string) {
   const product = await prisma.product.findFirst({
@@ -53,23 +53,41 @@ async function getProduct(id: string) {
       },
       _count: { select: { reviews: true } },
     },
-  })
+  });
 
-  if (!product) return null
+  if (!product) return null;
 
-  const colorsMap = new Map<string, { id: string; name: string; value: string; available: boolean; images: { id: string; url: string }[] }>()
-  const sizesMap = new Map<string, SizeOption>()
-  const variantsData: { color: string; size: string; stock: number; images: { id: string; url: string }[] }[] = []
+  const colorsMap = new Map<
+    string,
+    {
+      id: string;
+      name: string;
+      value: string;
+      available: boolean;
+      images: { id: string; url: string }[];
+    }
+  >();
+  const sizesMap = new Map<string, SizeOption>();
+  const variantsData: {
+    color: string;
+    size: string;
+    stock: number;
+    images: { id: string; url: string }[];
+  }[] = [];
 
-  const activeVariants = product.variants || []
-  
+  const activeVariants = product.variants || [];
+
   activeVariants.forEach((variant) => {
-    const stock = ((variant.inventory?.quantity || 0) - (variant.inventory?.reserved || 0))
-    const variantImages = (variant.images || []).map((img) => ({ id: img.id, url: img.url }))
+    const stock =
+      (variant.inventory?.quantity || 0) - (variant.inventory?.reserved || 0);
+    const variantImages = (variant.images || []).map((img) => ({
+      id: img.id,
+      url: img.url,
+    }));
 
     if (variant.color) {
-      const colorKey = variant.color.toLowerCase()
-      const existing = colorsMap.get(colorKey)
+      const colorKey = variant.color.toLowerCase();
+      const existing = colorsMap.get(colorKey);
       if (!existing || (stock > 0 && !colorsMap.get(colorKey)?.available)) {
         colorsMap.set(colorKey, {
           id: variant.color,
@@ -77,21 +95,21 @@ async function getProduct(id: string) {
           value: variant.color,
           available: stock > 0,
           images: variantImages.length > 0 ? variantImages : [],
-        })
+        });
       } else if (variantImages.length > 0 && existing.images.length === 0) {
-        existing.images = variantImages
+        existing.images = variantImages;
       }
     }
 
     if (variant.size) {
-      const sizeKey = variant.size.toUpperCase()
-      const existing = sizesMap.get(sizeKey)
+      const sizeKey = variant.size.toUpperCase();
+      const existing = sizesMap.get(sizeKey);
       if (!existing || (stock > 0 && !sizesMap.get(sizeKey)?.available)) {
         sizesMap.set(sizeKey, {
           id: variant.size.toUpperCase(),
           name: variant.size.toUpperCase(),
           available: stock > 0,
-        })
+        });
       }
     }
 
@@ -101,12 +119,16 @@ async function getProduct(id: string) {
         size: variant.size.toUpperCase(),
         stock,
         images: variantImages,
-      })
+      });
     }
-  })
+  });
 
-  const defaultColor = Array.from(colorsMap.values()).find((c) => c.available) || Array.from(colorsMap.values())[0]
-  const defaultSize = Array.from(sizesMap.values()).find((s) => s.available) || Array.from(sizesMap.values())[0]
+  const defaultColor =
+    Array.from(colorsMap.values()).find((c) => c.available) ||
+    Array.from(colorsMap.values())[0];
+  const defaultSize =
+    Array.from(sizesMap.values()).find((s) => s.available) ||
+    Array.from(sizesMap.values())[0];
 
   return {
     id: product.id,
@@ -144,7 +166,7 @@ async function getProduct(id: string) {
     variantsData,
     defaultColorId: defaultColor?.id || null,
     defaultSizeId: defaultSize?.id || null,
-  }
+  };
 }
 
 async function getReviewsStats(productId: string) {
@@ -152,38 +174,38 @@ async function getReviewsStats(productId: string) {
     where: { productId, isApproved: true },
     _avg: { rating: true },
     _count: { id: true },
-  })
-  return stats
+  });
+  return stats;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params
-  const product = await getProduct(id)
+  const { id } = await params;
+  const product = await getProduct(id);
 
   if (!product) {
-    return { title: "Producto no encontrado - CAP-BROS" }
+    return { title: "Producto no encontrado - ShopyJay" };
   }
 
   return {
-    title: `${product.name} - CAP-BROS`,
-    description: product.description || `Compra ${product.name} en CAP-BROS`,
+    title: `${product.name} - ShopyJay`,
+    description: product.description || `Compra ${product.name} en ShopyJay`,
     openGraph: {
       title: product.name,
       description: product.description || "",
       images: product.images[0]?.url ? [product.images[0].url] : [],
     },
-  }
+  };
 }
 
 export default async function ProductPage({ params }: Props) {
-  const { id } = await params
-  const product = await getProduct(id)
+  const { id } = await params;
+  const product = await getProduct(id);
 
   if (!product) {
-    notFound()
+    notFound();
   }
 
-  const reviewsStats = await getReviewsStats(product.id)
+  const reviewsStats = await getReviewsStats(product.id);
 
   return (
     <div className="min-h-screen bg-background">
@@ -193,7 +215,10 @@ export default async function ProductPage({ params }: Props) {
             Inicio
           </Link>
           <span>/</span>
-          <Link href="/collections" className="hover:text-foreground transition-colors">
+          <Link
+            href="/collections"
+            className="hover:text-foreground transition-colors"
+          >
             Colecciones
           </Link>
           {product.category && (
@@ -227,9 +252,13 @@ export default async function ProductPage({ params }: Props) {
                         {review.user?.name?.[0] || "A"}
                       </div>
                       <div>
-                        <p className="font-medium">{review.user?.name || "Anónimo"}</p>
+                        <p className="font-medium">
+                          {review.user?.name || "Anónimo"}
+                        </p>
                         <p className="text-sm text-muted-foreground">
-                          {new Date(review.createdAt).toLocaleDateString("es-CO")}
+                          {new Date(review.createdAt).toLocaleDateString(
+                            "es-CO",
+                          )}
                         </p>
                       </div>
                     </div>
@@ -240,7 +269,9 @@ export default async function ProductPage({ params }: Props) {
                           xmlns="http://www.w3.org/2000/svg"
                           viewBox="0 0 24 24"
                           fill={i < review.rating ? "#fbbf24" : "none"}
-                          stroke={i < review.rating ? "#fbbf24" : "currentColor"}
+                          stroke={
+                            i < review.rating ? "#fbbf24" : "currentColor"
+                          }
                           strokeWidth="2"
                           className={`h-4 w-4 ${i < review.rating ? "text-yellow-400" : "text-muted"}`}
                         >
@@ -249,7 +280,9 @@ export default async function ProductPage({ params }: Props) {
                       ))}
                     </div>
                   </div>
-                  {review.comment && <p className="text-muted-foreground">{review.comment}</p>}
+                  {review.comment && (
+                    <p className="text-muted-foreground">{review.comment}</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -257,5 +290,5 @@ export default async function ProductPage({ params }: Props) {
         )}
       </div>
     </div>
-  )
+  );
 }

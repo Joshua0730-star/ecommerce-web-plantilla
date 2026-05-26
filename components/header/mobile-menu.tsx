@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -12,21 +17,21 @@ import {
 } from "@/components/ui/collapsible";
 
 interface CollectionItem {
-  title: string
-  href: string
-  description: string
+  title: string;
+  href: string;
+  description: string;
 }
 
 interface MobileMenuProps {
-  collections?: CollectionItem[]
+  collections?: CollectionItem[];
 }
 
 export function MobileMenu({ collections = [] }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const collectionItems = collections.slice(0, 6).map(c => ({
+  const collectionItems = collections.slice(0, 6).map((c) => ({
     title: c.title,
-    href: `/collections?category=${encodeURIComponent(c.title)}`
-  }))
+    href: `/collections?category=${encodeURIComponent(c.title)}`,
+  }));
 
   const mobileMenuItems = [
     {
@@ -44,6 +49,7 @@ export function MobileMenu({ collections = [] }: MobileMenuProps) {
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="w-80 p-0" closeButton={false}>
+        <SheetTitle className="sr-only">Menú de navegación</SheetTitle>
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-border">
             <span className="text-lg font-semibold">Menú</span>
@@ -98,15 +104,20 @@ export function MobileMenu({ collections = [] }: MobileMenuProps) {
 
           <div className="p-6 border-t border-border">
             <div className="space-y-3">
-              <Button className="w-full" onClick={() => setIsOpen(false)}>
-                Mi Cuenta
+              <Button
+                asChild
+                className="w-full"
+                onClick={() => setIsOpen(false)}
+              >
+                <Link href="/account">Mi Cuenta</Link>
               </Button>
               <Button
+                asChild
                 variant="outline"
                 className="w-full bg-transparent"
                 onClick={() => setIsOpen(false)}
               >
-                Ayuda
+                <Link href="/help">Ayuda</Link>
               </Button>
             </div>
           </div>

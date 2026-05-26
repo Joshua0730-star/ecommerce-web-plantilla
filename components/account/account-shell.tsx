@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useTransition } from "react"
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { signOut } from "next-auth/react";
 import {
   User,
   Heart,
@@ -11,24 +12,29 @@ import {
   Home,
   Package,
   ChevronRight,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 type NavItem = {
-  href: string
-  label: string
-  icon: React.ComponentType<{ className?: string }>
-  match?: (pathname: string) => boolean
-}
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  match?: (pathname: string) => boolean;
+};
 
 const NAV: NavItem[] = [
-  { href: "/account", label: "Perfil", icon: User, match: (p) => p === "/account" },
+  {
+    href: "/account",
+    label: "Perfil",
+    icon: User,
+    match: (p) => p === "/account",
+  },
   { href: "/account/orders", label: "Mis pedidos", icon: Package },
   { href: "/wishlist", label: "Lista de deseos", icon: Heart },
   { href: "/account/settings", label: "Configuración", icon: Settings },
-]
+];
 
 export function AccountShell({
   title,
@@ -36,27 +42,30 @@ export function AccountShell({
   breadcrumb,
   children,
 }: {
-  title: string
-  description?: string
-  breadcrumb: string
-  children: React.ReactNode
+  title: string;
+  description?: string;
+  breadcrumb: string;
+  children: React.ReactNode;
 }) {
-  const pathname = usePathname()
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const pathname = usePathname();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
   const handleLogout = () => {
     startTransition(async () => {
-      await fetch("/api/auth/logout", { method: "POST" })
-      router.push("/login")
-      router.refresh()
-    })
-  }
+      await signOut({ redirect: false });
+      router.push("/login");
+      router.refresh();
+    });
+  };
 
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 sm:py-12">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm mb-6 flex-wrap">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-2 text-sm mb-6 flex-wrap"
+        >
           <Button variant="ghost" size="sm" asChild className="gap-2">
             <Link href="/">
               <Home className="h-4 w-4" />
@@ -64,7 +73,10 @@ export function AccountShell({
             </Link>
           </Button>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          <Link href="/account" className="text-muted-foreground hover:text-foreground transition-colors">
+          <Link
+            href="/account"
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
             Mi cuenta
           </Link>
           {breadcrumb !== "Mi cuenta" && (
@@ -84,10 +96,12 @@ export function AccountShell({
                 </span>
               ) : (
                 <span key={i}>{word} </span>
-              )
+              ),
             )}
           </h1>
-          {description && <p className="text-muted-foreground">{description}</p>}
+          {description && (
+            <p className="text-muted-foreground">{description}</p>
+          )}
         </header>
 
         <div className="grid lg:grid-cols-[260px_1fr] gap-6 lg:gap-8">
@@ -98,8 +112,9 @@ export function AccountShell({
                   {NAV.map((item) => {
                     const isActive = item.match
                       ? item.match(pathname)
-                      : pathname === item.href || pathname.startsWith(item.href + "/")
-                    const Icon = item.icon
+                      : pathname === item.href ||
+                        pathname.startsWith(item.href + "/");
+                    const Icon = item.icon;
                     return (
                       <li key={item.href}>
                         <Link
@@ -108,7 +123,7 @@ export function AccountShell({
                             "flex flex-col sm:flex-row items-center gap-1 sm:gap-3 px-3 py-3 rounded-lg text-sm transition-colors text-center sm:text-left",
                             isActive
                               ? "bg-accent/15 text-accent font-medium"
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted",
                           )}
                           aria-current={isActive ? "page" : undefined}
                         >
@@ -116,7 +131,7 @@ export function AccountShell({
                           <span className="truncate">{item.label}</span>
                         </Link>
                       </li>
-                    )
+                    );
                   })}
                   <li className="hidden lg:block pt-2 mt-2 border-t border-border">
                     <button
@@ -148,5 +163,5 @@ export function AccountShell({
         </div>
       </div>
     </div>
-  )
+  );
 }

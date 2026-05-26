@@ -87,7 +87,7 @@ export function CollectionsClient({
     const categoryParam = searchParams.get("category");
     if (categoryParam && initialFilters.filters.category) {
       const option = initialFilters.filters.category.options.find(
-        (o) => o.label.toLowerCase() === categoryParam.toLowerCase()
+        (o) => o.label.toLowerCase() === categoryParam.toLowerCase(),
       );
       if (option) {
         setSelectedFilters((prev) => ({
@@ -255,7 +255,7 @@ export function CollectionsClient({
   }, [products, sortBy]);
 
   return (
-    <div className="flex gap-8">
+    <div className="flex gap-4 lg:gap-8">
       <FilterSidebar
         selectedFilters={selectedFilters}
         onFilterChange={handleFilterChange}
@@ -266,15 +266,15 @@ export function CollectionsClient({
         metadata={initialFilters.metadata}
       />
 
-      <div className="flex-1">
-        <div className="flex items-center justify-between mb-6 p-4 bg-card/50 rounded-lg border border-border/50">
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6 p-2 sm:p-4 bg-card/50 rounded-lg border border-border/50">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs sm:text-sm text-muted-foreground truncate">
               {isPending ? "Cargando..." : `${sortedProducts.length} productos`}
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <div className="hidden sm:flex items-center border border-border rounded-lg p-1">
               <Button
                 variant={viewMode === "grid" ? "default" : "ghost"}

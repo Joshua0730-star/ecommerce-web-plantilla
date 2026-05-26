@@ -21,7 +21,7 @@ export async function GET() {
     }
 
     const wishlist = await prisma.wishlist.findMany({
-      where: whereClause,
+      where: { ...whereClause, product: { isActive: true } },
       include: {
         product: {
           include: {

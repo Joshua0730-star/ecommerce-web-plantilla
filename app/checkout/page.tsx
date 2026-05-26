@@ -1,26 +1,26 @@
-import { redirect } from "next/navigation"
-import Link from "next/link"
-import { ArrowLeft, Lock, ShieldCheck } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { getCartItems, checkoutAuthCheck } from "@/app/actions/cart"
-import { getCurrentUserFromCookies } from "@/lib/auth"
-import { ShippingForm } from "@/components/checkout/shipping-form"
-import { PaymentSummary } from "@/components/checkout/payment-summary"
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Lock, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { getCartItems, checkoutAuthCheck } from "@/app/actions/cart";
+import { getCurrentUserFromCookies } from "@/lib/auth";
+import { ShippingForm } from "@/components/checkout/shipping-form";
+import { PaymentSummary } from "@/components/checkout/payment-summary";
 
 export default async function CheckoutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ canceled?: string }>
+  searchParams: Promise<{ canceled?: string }>;
 }) {
-  const params = await searchParams
+  const params = await searchParams;
 
-  const items = await getCartItems()
+  const items = await getCartItems();
   if (items.length === 0) {
-    redirect("/cart")
+    redirect("/cart");
   }
 
-  await checkoutAuthCheck()
-  const user = await getCurrentUserFromCookies()
+  await checkoutAuthCheck();
+  const user = await getCurrentUserFromCookies();
 
   return (
     <div className="min-h-screen bg-background">
@@ -47,10 +47,13 @@ export default async function CheckoutPage({
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Lock className="h-5 w-5 text-accent" />
-            <span className="text-sm text-muted-foreground">Checkout seguro</span>
+            <span className="text-sm text-muted-foreground">
+              Checkout seguro
+            </span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Finalizar <span className="font-serif italic text-accent">compra</span>
+            Finalizar{" "}
+            <span className="font-serif italic text-accent">compra</span>
           </h1>
         </div>
 
@@ -78,12 +81,15 @@ export default async function CheckoutPage({
 
               <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground">
                 <ShieldCheck className="h-4 w-4" />
-                <span>Pagos procesados de forma segura por Stripe</span>
+                <span>
+                  Pagos procesados de forma segura por Wompi (Nequi, PSE,
+                  tarjetas)
+                </span>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -4,71 +4,76 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Configurando paleta de colores premium inspirada en el diseño */
-  --background: oklch(0.98 0.005 85); /* Crema suave */
-  --foreground: oklch(0.15 0.01 85); /* Negro profundo */
-  --card: oklch(0.99 0.003 85);
-  --card-foreground: oklch(0.15 0.01 85);
-  --popover: oklch(0.99 0.003 85);
-  --popover-foreground: oklch(0.15 0.01 85);
-  --primary: oklch(0.15 0.01 85); /* Negro premium */
-  --primary-foreground: oklch(0.98 0.005 85);
-  --secondary: oklch(0.92 0.01 85); /* Gris claro elegante */
-  --secondary-foreground: oklch(0.15 0.01 85);
-  --muted: oklch(0.94 0.008 85);
-  --muted-foreground: oklch(0.45 0.01 85);
-  --accent: oklch(0.35 0.02 25); /* Acento sutil marrón */
-  --accent-foreground: oklch(0.98 0.005 85);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.98 0.005 85);
-  --border: oklch(0.88 0.01 85);
-  --input: oklch(0.95 0.008 85);
-  --ring: oklch(0.35 0.02 25);
-  --chart-1: oklch(0.35 0.02 25);
-  --chart-2: oklch(0.45 0.01 85);
-  --chart-3: oklch(0.25 0.01 85);
-  --chart-4: oklch(0.55 0.015 45);
-  --chart-5: oklch(0.65 0.02 65);
+  /* Paleta ShopyJay - tonalidades azules */
+  --background: oklch(0.985 0.008 240);
+  /* Blanco con tinte azul */
+  --foreground: oklch(0.18 0.04 250);
+  /* Azul muy oscuro */
+  --card: oklch(0.995 0.005 240);
+  --card-foreground: oklch(0.18 0.04 250);
+  --popover: oklch(0.995 0.005 240);
+  --popover-foreground: oklch(0.18 0.04 250);
+  --primary: oklch(0.45 0.18 255);
+  /* Azul profundo */
+  --primary-foreground: oklch(0.985 0.008 240);
+  --secondary: oklch(0.93 0.025 240);
+  /* Azul claro suave */
+  --secondary-foreground: oklch(0.22 0.06 255);
+  --muted: oklch(0.95 0.015 240);
+  --muted-foreground: oklch(0.48 0.04 250);
+  --accent: oklch(0.6 0.18 240);
+  /* Azul vibrante (acento) */
+  --accent-foreground: oklch(0.985 0.008 240);
+  --destructive: oklch(0.6 0.22 27);
+  --destructive-foreground: oklch(0.985 0.008 240);
+  --border: oklch(0.88 0.02 240);
+  --input: oklch(0.94 0.018 240);
+  --ring: oklch(0.6 0.18 240);
+  --chart-1: oklch(0.6 0.18 240);
+  --chart-2: oklch(0.45 0.18 255);
+  --chart-3: oklch(0.7 0.12 220);
+  --chart-4: oklch(0.55 0.16 270);
+  --chart-5: oklch(0.75 0.1 210);
   --radius: 0.5rem;
-  --sidebar: oklch(0.98 0.005 85);
-  --sidebar-foreground: oklch(0.15 0.01 85);
-  --sidebar-primary: oklch(0.15 0.01 85);
-  --sidebar-primary-foreground: oklch(0.98 0.005 85);
-  --sidebar-accent: oklch(0.92 0.01 85);
-  --sidebar-accent-foreground: oklch(0.15 0.01 85);
-  --sidebar-border: oklch(0.88 0.01 85);
-  --sidebar-ring: oklch(0.35 0.02 25);
+  --sidebar: oklch(0.985 0.008 240);
+  --sidebar-foreground: oklch(0.18 0.04 250);
+  --sidebar-primary: oklch(0.45 0.18 255);
+  --sidebar-primary-foreground: oklch(0.985 0.008 240);
+  --sidebar-accent: oklch(0.93 0.025 240);
+  --sidebar-accent-foreground: oklch(0.22 0.06 255);
+  --sidebar-border: oklch(0.88 0.02 240);
+  --sidebar-ring: oklch(0.6 0.18 240);
 }
 
 .dark {
-  /* Tema oscuro premium */
-  --background: oklch(0.08 0.01 85);
-  --foreground: oklch(0.95 0.005 85);
-  --card: oklch(0.1 0.01 85);
-  --card-foreground: oklch(0.95 0.005 85);
-  --popover: oklch(0.1 0.01 85);
-  --popover-foreground: oklch(0.95 0.005 85);
-  --primary: oklch(0.95 0.005 85);
-  --primary-foreground: oklch(0.08 0.01 85);
-  --secondary: oklch(0.18 0.01 85);
-  --secondary-foreground: oklch(0.95 0.005 85);
-  --muted: oklch(0.15 0.01 85);
-  --muted-foreground: oklch(0.65 0.01 85);
-  --accent: oklch(0.75 0.02 25);
-  --accent-foreground: oklch(0.08 0.01 85);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.95 0.005 85);
-  --border: oklch(0.18 0.01 85);
-  --input: oklch(0.15 0.01 85);
-  --ring: oklch(0.75 0.02 25);
-  --sidebar: oklch(0.08 0.01 85);
-  --sidebar-foreground: oklch(0.95 0.005 85);
-  --sidebar-primary: oklch(0.75 0.02 25);
-  --sidebar-primary-foreground: oklch(0.08 0.01 85);
-  --sidebar-accent: oklch(0.18 0.01 85);
-  --sidebar-accent-foreground: oklch(0.95 0.005 85);
-  --sidebar-border: oklch(0.18 0.01 85);
-  --sidebar-ring: oklch(0.75 0.02 25);
+  /* Tema oscuro azul */
+  --background: oklch(0.16 0.03 255);
+  --foreground: oklch(0.96 0.01 240);
+  --card: oklch(0.2 0.035 255);
+  --card-foreground: oklch(0.96 0.01 240);
+  --popover: oklch(0.2 0.035 255);
+  --popover-foreground: oklch(0.96 0.01 240);
+  --primary: oklch(0.7 0.16 240);
+  --primary-foreground: oklch(0.14 0.04 260);
+  --secondary: oklch(0.26 0.04 255);
+  --secondary-foreground: oklch(0.96 0.01 240);
+  --muted: oklch(0.22 0.035 255);
+  --muted-foreground: oklch(0.7 0.03 240);
+  --accent: oklch(0.72 0.17 235);
+  --accent-foreground: oklch(0.14 0.04 260);
+  --destructive: oklch(0.6 0.22 27);
+  --destructive-foreground: oklch(0.96 0.01 240);
+  --border: oklch(0.28 0.04 255);
+  --input: oklch(0.24 0.035 255);
+  --ring: oklch(0.72 0.17 235);
+  --sidebar: oklch(0.16 0.03 255);
+  --sidebar-foreground: oklch(0.96 0.01 240);
+  --sidebar-primary: oklch(0.7 0.16 240);
+  --sidebar-primary-foreground: oklch(0.14 0.04 260);
+  --sidebar-accent: oklch(0.26 0.04 255);
+  --sidebar-accent-foreground: oklch(0.96 0.01 240);
+  --sidebar-border: oklch(0.28 0.04 255);
+  --sidebar-ring: oklch(0.72 0.17 235);
 }
 
 @theme inline {
@@ -117,8 +122,41 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-size: clamp(15px, 0.92rem + 0.15vw, 17px);
+  }
+
+  /* Touch targets ≥ 44px on mobile (a11y / WCAG 2.5.5) */
+  @media (max-width: 767px) {
+
+    button,
+    a[role="button"],
+    [role="button"],
+    input[type="button"],
+    input[type="submit"] {
+      min-height: 44px;
+    }
+
+    a {
+      touch-action: manipulation;
+    }
+  }
+
+  /* Avoid iOS auto-zoom on focus */
+  @media (max-width: 767px) {
+
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 
   /* Estilos base premium para tipografía */
@@ -206,6 +244,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -217,8 +256,13 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -226,6 +270,7 @@
     opacity: 0;
     transform: translateY(16px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -237,6 +282,7 @@
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -256,6 +302,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .page-content,
   .animate-fade-in,
   .animate-slide-up,

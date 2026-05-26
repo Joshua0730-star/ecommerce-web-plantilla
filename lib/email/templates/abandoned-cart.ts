@@ -58,6 +58,6 @@ export function buildAbandonedCartEmail(data: AbandonedCartEmailData): { html: s
 
   return {
     html,
-    subject: "¿Olvidaste algo? Tu carrito en CAP-BROS te está esperando",
+    subject: "¿Olvidaste algo? Tu carrito en ShopyJay te está esperando",
   }
 }

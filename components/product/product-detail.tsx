@@ -246,7 +246,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
       <div className="space-y-8">
         <div>
           <div className="text-sm text-muted-foreground uppercase tracking-wide mb-2">
-            {product.category || "CAP-BROS"}
+            {product.category || "ShopyJay"}
           </div>
           <h1 className="text-4xl font-bold tracking-tight mb-4">
             {product.name}
@@ -516,6 +516,47 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             <span className="font-medium">Devoluciones:</span>
             <span>30 días de garantía</span>
           </div>
+        </div>
+      </div>
+
+      {/* Sticky CTA mobile-only: visible al hacer scroll en la ficha */}
+      <div className="md:hidden fixed inset-x-0 bottom-16 z-30 border-t border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
+            <div className="text-[11px] text-muted-foreground line-clamp-1">
+              {product.name}
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-base font-bold">
+                {formatPriceCOP(product.price)}
+              </span>
+              {hasDiscount && (
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatPriceCOP(product.originalPrice ?? 0)}
+                </span>
+              )}
+            </div>
+          </div>
+          <ProductQuickAdd
+            product={{
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              originalPrice: product.originalPrice || undefined,
+              stock,
+              image: mainImage,
+              colors: product.formattedColors,
+              sizes: product.formattedSizes,
+            }}
+            initialColor={selectedColor}
+            initialSize={selectedSize}
+            initialQuantity={quantity}
+          >
+            <Button size="lg" className="px-5" disabled={stock === 0}>
+              <ShoppingBag className="h-5 w-5 mr-1.5" />
+              {stock > 0 ? "Agregar" : "Agotado"}
+            </Button>
+          </ProductQuickAdd>
         </div>
       </div>
     </>

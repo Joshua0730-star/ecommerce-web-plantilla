@@ -7,6 +7,18 @@ import { log } from "@/lib/logger"
 
 export const dynamic = "force-dynamic"
 
+export async function GET() {
+  const user = await getCurrentUserFromCookies()
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+
+  const data = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { id: true, email: true, name: true, image: true, lastLoginAt: true, role: true },
+  })
+  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 })
+  return NextResponse.json({ user: data })
+}
+
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUserFromCookies()
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -26,7 +38,7 @@ export async function PATCH(req: NextRequest) {
       data: { name: parsed.data.name },
       select: { id: true, name: true, email: true, lastLoginAt: true },
     })
-    publishUserEvent(user.id, { type: "profile.updated", name: updated.name }).catch(() => {})
+    publishUserEvent(user.id, { type: "profile.updated", name: updated.name ?? undefined }).catch(() => { })
     return NextResponse.json({ user: updated })
   } catch (err) {
     log.error("Failed to update profile", { error: (err as Error).message, userId: user.id })

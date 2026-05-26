@@ -43,10 +43,10 @@ export default async function OrderConfirmationPage({
 }) {
   const params = await searchParams;
 
-  // If Stripe redirected here with a session_id, defer to the canonical page.
+  // If Wompi redirected here, defer to the canonical confirmation page.
   if (params.session_id) {
     redirect(
-      `/checkout/confirmation?session_id=${encodeURIComponent(params.session_id)}`,
+      `/checkout/confirmation?id=${encodeURIComponent(params.session_id)}`,
     );
   }
 

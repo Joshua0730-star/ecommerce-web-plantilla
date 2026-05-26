@@ -1,9 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { ipAddress } from "@vercel/functions";
+import { ipAddress } from "@vercel/functions"
 import { z } from "zod"
 import { createHash } from "crypto"
 import { prisma } from "@/lib/prisma"
-import { signAccessToken, issueAndStoreRefreshToken, setAuthCookies } from "@/lib/auth"
 import { rateLimit } from "@/lib/rate-limit"
 
 const schema = z.object({
@@ -27,10 +26,10 @@ export async function POST(req: NextRequest) {
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, emailVerifiedAt: true },
+    select: { id: true, email: true, name: true, emailVerified: true },
   })
   if (!user) return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 })
-  if (user.emailVerifiedAt) return NextResponse.json({ message: "Correo ya verificado" }, { status: 200 })
+  if (user.emailVerified) return NextResponse.json({ message: "Correo ya verificado" }, { status: 200 })
 
   const codeHash = createHash("sha256").update(code).digest("hex")
   const record = await prisma.verificationCode.findFirst({
@@ -50,7 +49,7 @@ export async function POST(req: NextRequest) {
   await prisma.$transaction([
     prisma.user.update({
       where: { id: user.id },
-      data: { emailVerifiedAt: new Date() },
+      data: { emailVerified: new Date() },
     }),
     prisma.verificationCode.update({
       where: { id: record.id },
@@ -66,26 +65,6 @@ export async function POST(req: NextRequest) {
     }),
   ])
 
-  const [accessToken, refresh] = await Promise.all([
-    signAccessToken({ sub: user.id, email: user.email, name: user.name }),
-    issueAndStoreRefreshToken(user.id),
-  ])
-
-  const response = NextResponse.json({ message: "Correo verificado", user: { email: user.email, name: user.name } })
-  
-  const cookieOpts = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
-    path: "/",
-    maxAge: 120 * 60,
-  }
-  
-  response.cookies.set("access_token", accessToken, cookieOpts)
-  response.cookies.set("refresh_token", refresh.refreshToken, {
-    ...cookieOpts,
-    maxAge: 7 * 24 * 60 * 60,
-  })
-
-  return response
+  // After verification, frontend should call signIn("credentials") to create the session.
+  return NextResponse.json({ message: "Correo verificado", user: { email: user.email, name: user.name } })
 }

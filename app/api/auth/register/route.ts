@@ -1,11 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { ipAddress } from "@vercel/functions";
+import { ipAddress } from "@vercel/functions"
 import { z } from "zod"
+import { createHash, randomInt } from "crypto"
 import { prisma } from "@/lib/prisma"
-import { hashPassword, signAccessToken, issueAndStoreRefreshToken, setAuthCookies } from "@/lib/auth"
+import { hashPassword } from "@/lib/auth-password"
 import { rateLimit } from "@/lib/rate-limit"
-import { createHash } from "crypto"
-import { randomInt } from "crypto"
 
 const registerSchema = z.object({
   name: z.string().min(2).max(80),
@@ -14,12 +13,6 @@ const registerSchema = z.object({
 })
 
 const VERIFICATION_TTL_MINUTES = 15
-
-function clientId(req: NextRequest) {
-  const ua = req.headers.get("user-agent") ?? ""
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ipAddress(req) ?? "unknown"
-  return { ip, fingerprint: createHash("sha256").update(`${ip}|${ua}`).digest("hex") }
-}
 
 function createCode() {
   const code = randomInt(100_000, 999_999).toString()
@@ -35,11 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { email, name, password } = parsed.data
-
-  const {
-    fingerprint
-  } = clientId(req)
-  const ip = ipAddress(req);
+  const ip = ipAddress(req)
   const { allowed } = await rateLimit(`register:${email}:${ip}`)
   if (!allowed) {
     return NextResponse.json({ error: "Demasiados intentos. Intenta más tarde." }, { status: 429 })
@@ -47,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   const existing = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, emailVerifiedAt: true },
+    select: { id: true, emailVerified: true },
   })
 
   const passwordHash = await hashPassword(password)
@@ -57,10 +46,9 @@ export async function POST(req: NextRequest) {
   let userId: string
 
   if (existing) {
-    if (existing.emailVerifiedAt) {
+    if (existing.emailVerified) {
       return NextResponse.json({ error: "El correo ya está registrado" }, { status: 409 })
     }
-    // Reissue code for unverified user, refresh password
     const updated = await prisma.user.update({
       where: { email },
       data: { name, passwordHash },
@@ -75,23 +63,18 @@ export async function POST(req: NextRequest) {
     userId = user.id
   }
 
-  // Clear previous codes and store new one
   await prisma.verificationCode.deleteMany({
     where: { userId, purpose: "REGISTER_EMAIL", consumedAt: null },
   })
   await prisma.verificationCode.create({
-    data: {
-      userId,
-      codeHash,
-      purpose: "REGISTER_EMAIL",
-      expiresAt,
-    },
+    data: { userId, codeHash, purpose: "REGISTER_EMAIL", expiresAt },
   })
 
+  // TODO: send code by email (Resend). For dev, expose code.
+  const devCode = process.env.NODE_ENV === "production" ? undefined : code
+
   return NextResponse.json(
-    {
-      message: "Verifica tu correo con el código enviado",
-    },
+    { message: "Verifica tu correo con el código enviado", devCode },
     { status: 201 },
   )
 }

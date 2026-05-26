@@ -203,8 +203,8 @@ export default async function CollectionsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-8">
+      <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+        <nav className="flex items-center space-x-2 text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-8">
           <Link href="/" className="hover:text-foreground">
             Inicio
           </Link>
@@ -212,14 +212,13 @@ export default async function CollectionsPage() {
           <span className="text-foreground">Colecciones</span>
         </nav>
 
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
+        <div className="mb-4 sm:mb-8">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight mb-2 sm:mb-4">
             Todas las{" "}
             <span className="font-serif italic text-accent">Colecciones</span>
           </h1>
-          <p className="text-xl text-muted-foreground">
-            Descubre nuestra colección completa de gorras premium diseñadas para
-            cada estilo
+          <p className="text-sm sm:text-xl text-muted-foreground">
+            Descubre nuestra colección completa diseñada para cada estilo.
           </p>
         </div>
 

@@ -1,56 +1,41 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Loader2, ArrowRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { toastWarning } from "@/components/notifications/toast"
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { Loader2, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toastWarning } from "@/components/notifications/toast";
 
 interface CheckoutButtonProps {
-  itemsCount?: number
+  itemsCount?: number;
 }
 
 export function CheckoutButton({ itemsCount = 0 }: CheckoutButtonProps) {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter();
+  const { status } = useSession();
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleCheckout = async () => {
     if (itemsCount === 0) {
-      toastWarning("Carrito vacio", "Agrega productos antes de proceder al pago")
-      return
+      toastWarning(
+        "Carrito vacio",
+        "Agrega productos antes de proceder al pago",
+      );
+      return;
     }
 
-    setIsLoading(true)
+    setIsLoading(true);
     try {
-      let authenticated = false
-
-      const response = await fetch("/api/auth/check-auth")
-
-      if (response.ok) {
-        const data = await response.json()
-        authenticated = data.authenticated
+      if (status !== "authenticated") {
+        router.push("/login?next=/checkout");
+        return;
       }
-
-      if (!authenticated) {
-        const refreshRes = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
-        if (refreshRes.ok) {
-          authenticated = true
-        }
-      }
-
-      if (!authenticated) {
-        router.push("/login?redirect=/checkout")
-        return
-      }
-
-      router.push("/checkout")
-    } catch (error) {
-      console.error("Auth check error:", error)
-      router.push("/login?redirect=/checkout")
+      router.push("/checkout");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <Button
@@ -66,10 +51,10 @@ export function CheckoutButton({ itemsCount = 0 }: CheckoutButtonProps) {
         </>
       ) : (
         <>
-        Proceder al pago
-        <ArrowRight className="ml-2 h-4 w-4" />
-      </>
+          Proceder al pago
+          <ArrowRight className="ml-2 h-4 w-4" />
+        </>
       )}
     </Button>
-  )
+  );
 }

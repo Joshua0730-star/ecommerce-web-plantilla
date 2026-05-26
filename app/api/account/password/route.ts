@@ -34,6 +34,12 @@ export async function POST(req: NextRequest) {
       select: { passwordHash: true },
     })
     if (!dbUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    if (!dbUser.passwordHash) {
+      return NextResponse.json(
+        { error: "Esta cuenta usa Google. No tiene contraseña." },
+        { status: 400 },
+      )
+    }
 
     const ok = await verifyPassword(dbUser.passwordHash, currentPassword)
     if (!ok) {
@@ -41,14 +47,7 @@ export async function POST(req: NextRequest) {
     }
 
     const newHash = await hashPassword(newPassword)
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash: newHash } }),
-      // Invalida sesiones activas para forzar reautenticación en otros dispositivos
-      prisma.refreshToken.updateMany({
-        where: { userId: user.id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      }),
-    ])
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: newHash } })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

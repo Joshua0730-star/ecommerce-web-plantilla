@@ -2,7 +2,13 @@
 
 import type React from "react";
 import { useEffect } from "react";
-import { createContext, useContext, useReducer, useCallback, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useReducer,
+  useCallback,
+  type ReactNode,
+} from "react";
 import { generateToastId } from "@/lib/utils/id";
 
 interface Product {
@@ -261,8 +267,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
   useEffect(() => {
-    const savedCart = loadFromStorage(CART_STORAGE_KEY, []);
-    const savedWishlist = loadFromStorage(WISHLIST_STORAGE_KEY, []);
+    const savedCart = loadFromStorage<CartItem[]>(CART_STORAGE_KEY, []);
+    const savedWishlist = loadFromStorage<Product[]>(WISHLIST_STORAGE_KEY, []);
 
     if (savedCart.length > 0) {
       dispatch({ type: "SET_CART", payload: savedCart });
@@ -270,6 +276,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     if (savedWishlist.length > 0) {
       dispatch({ type: "SET_WISHLIST", payload: savedWishlist });
+
+      // Validate wishlist against backend; remove items whose products
+      // were deleted or deactivated.
+      const ids = savedWishlist.map((p) => p.id).filter(Boolean);
+      if (ids.length > 0) {
+        fetch("/api/products/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (!data?.validIds) return;
+            const validSet = new Set<string>(data.validIds);
+            const filtered = savedWishlist.filter((p) => validSet.has(p.id));
+            if (filtered.length !== savedWishlist.length) {
+              dispatch({ type: "SET_WISHLIST", payload: filtered });
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, []);
 
@@ -460,19 +487,25 @@ export function useComparison() {
 export function useToasts() {
   const { state, dispatch } = useApp();
 
-  const addToast = useCallback((toast: Omit<Toast, "id">) => {
-    dispatch({
-      type: "ADD_TOAST",
-      payload: {
-        ...toast,
-        id: generateToastId(),
-      },
-    });
-  }, [dispatch]);
+  const addToast = useCallback(
+    (toast: Omit<Toast, "id">) => {
+      dispatch({
+        type: "ADD_TOAST",
+        payload: {
+          ...toast,
+          id: generateToastId(),
+        },
+      });
+    },
+    [dispatch],
+  );
 
-  const removeToast = useCallback((id: string) => {
-    dispatch({ type: "REMOVE_TOAST", payload: id });
-  }, [dispatch]);
+  const removeToast = useCallback(
+    (id: string) => {
+      dispatch({ type: "REMOVE_TOAST", payload: id });
+    },
+    [dispatch],
+  );
 
   return {
     toasts: state.toasts,
