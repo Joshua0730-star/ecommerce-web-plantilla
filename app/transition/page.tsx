@@ -7,25 +7,25 @@ import { Loader2, CheckCircle } from "lucide-react"
 export default function TransitionPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get("redirect") || "/"
+  const rawRedirect = searchParams.get("redirect") || "/"
+  const redirectTo = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/"
   const message = searchParams.get("message") || "Redirigiendo..."
   const success = searchParams.get("success") === "true"
   const [countdown, setCountdown] = useState(2)
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval)
-          router.replace(redirectTo)
-          return 0
-        }
-        return prev - 1
-      })
+      setCountdown((prev) => (prev <= 1 ? 0 : prev - 1))
     }, 800)
 
     return () => clearInterval(interval)
-  }, [router, redirectTo])
+  }, [])
+
+  useEffect(() => {
+    if (countdown === 0) {
+      router.replace(redirectTo)
+    }
+  }, [countdown, router, redirectTo])
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">

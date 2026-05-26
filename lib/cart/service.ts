@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
-import { getCart as getRedisCart,
+import {
+  getCart as getRedisCart,
   setCart,
   clearCart as clearRedisCart,
   updateCartItem,
@@ -18,14 +18,15 @@ import {
   type DbCart,
 } from "./db"
 import { getCurrentUserFromCookies } from "@/lib/auth"
+import { normalizeToStripe } from "@/lib/utils/price"
 
 export type CartItem = CartItemData & { id?: string }
 export type Cart = CartData | DbCart
 
 const CART_DB_SYNC_INTERVAL_MS = 5 * 60 * 1000 // 5 minutos
 
-function getSessionIdFromCookies(): string | null {
-  const store = cookies()
+async function getSessionIdFromCookies(): Promise<string | null> {
+  const store = await cookies()
   return store.get(CART_COOKIE_NAME)?.value || null
 }
 
@@ -37,12 +38,17 @@ export async function getCart(): Promise<{
   items: CartItem[]
   sessionId: string
 }> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (!sessionId) {
     return { items: [], sessionId: "" }
   }
 
-  const redisCart = await getRedisCart(sessionId)
+  let redisCart = null
+  try {
+    redisCart = await getRedisCart(sessionId)
+  } catch {
+  }
+
   if (redisCart) {
     return {
       items: redisCart.items,
@@ -54,6 +60,25 @@ export async function getCart(): Promise<{
   if (user) {
     const dbCart = await getCartByUser(user.id)
     if (dbCart) {
+      const redisItems = dbCart.items.map((item) => ({
+        productId: item.productId,
+        name: item.name,
+        price: item.price,
+        originalPrice: item.originalPrice,
+        image: item.image,
+        selectedColor: item.selectedColor,
+        selectedSize: item.selectedSize,
+        quantity: item.quantity,
+        stock: item.stock,
+      }))
+      try {
+        await setCart(sessionId, {
+          sessionId,
+          userId: user.id,
+          items: redisItems,
+          updatedAt: Date.now(),
+        })
+      } catch { }
       return {
         items: dbCart.items,
         sessionId,
@@ -65,7 +90,7 @@ export async function getCart(): Promise<{
 }
 
 export async function addToCart(item: CartItemData): Promise<CartItem[]> {
-  let sessionId = getSessionIdFromCookies()
+  let sessionId = await getSessionIdFromCookies()
 
   if (!sessionId) {
     sessionId = Array.from(crypto.randomUUID()).join("").slice(0, 32)
@@ -80,6 +105,12 @@ export async function addToCart(item: CartItemData): Promise<CartItem[]> {
   }
 
   const cart = await updateCartItem(sessionId, item, "add")
+
+  const user = await getCurrentUserFromCookies()
+  if (user) {
+    syncCartToDb(sessionId, cart.items, user.id).catch(() => {})
+  }
+
   return cart.items
 }
 
@@ -88,7 +119,7 @@ export async function removeFromCart(
   color: string,
   size: string,
 ): Promise<CartItem[]> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (!sessionId) {
     return []
   }
@@ -106,6 +137,12 @@ export async function removeFromCart(
   }
 
   const updatedCart = await updateCartItem(sessionId, { ...item, quantity: item.quantity }, "remove")
+
+  const user = await getCurrentUserFromCookies()
+  if (user) {
+    syncCartToDb(sessionId, updatedCart.items, user.id).catch(() => {})
+  }
+
   return updatedCart.items
 }
 
@@ -115,7 +152,7 @@ export async function updateItemQuantity(
   size: string,
   quantity: number,
 ): Promise<CartItem[]> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (!sessionId) {
     return []
   }
@@ -137,18 +174,24 @@ export async function updateItemQuantity(
     { ...item, quantity },
     quantity === 0 ? "remove" : "update",
   )
+
+  const user = await getCurrentUserFromCookies()
+  if (user) {
+    syncCartToDb(sessionId, updatedCart.items, user.id).catch(() => {})
+  }
+
   return updatedCart.items
 }
 
 export async function clearCart(): Promise<void> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (sessionId) {
     await clearRedisCart(sessionId)
   }
 }
 
 export async function syncCartToDatabase(): Promise<void> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (!sessionId) return
 
   const redisCart = await getRedisCart(sessionId)
@@ -164,16 +207,8 @@ export async function syncCartToDatabase(): Promise<void> {
   }
 }
 
-export async function ensureAuthenticated(): Promise<string> {
-  const user = await getCurrentUserFromCookies()
-  if (!user) {
-    redirect("/login?redirect=/checkout")
-  }
-  return user.id
-}
-
 export async function linkCartToUser(): Promise<void> {
-  const sessionId = getSessionIdFromCookies()
+  const sessionId = await getSessionIdFromCookies()
   if (!sessionId) return
 
   const user = await getCurrentUserFromCookies()

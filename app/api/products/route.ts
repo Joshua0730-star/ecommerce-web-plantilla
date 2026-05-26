@@ -9,13 +9,16 @@ export async function GET(request: Request) {
   const maxPrice = searchParams.get("maxPrice")
   const isNew = searchParams.get("isNew")
   const isBestseller = searchParams.get("isBestseller")
+  const isLimited = searchParams.get("isLimited")
+  const colors = searchParams.getAll("color")
+  const sizes = searchParams.getAll("size")
   const limit = parseInt(searchParams.get("limit") || "50")
   const offset = parseInt(searchParams.get("offset") || "0")
 
   const where: any = { isActive: true }
 
   if (category) {
-    where.category = category
+    where.category = { equals: category, mode: "insensitive" }
   }
 
   if (search) {
@@ -33,6 +36,14 @@ export async function GET(request: Request) {
 
   if (isNew === "true") where.isNew = true
   if (isBestseller === "true") where.isBestseller = true
+  if (isLimited === "true") where.isLimited = true
+
+  if (colors.length || sizes.length) {
+    const variantWhere: any = { isActive: true }
+    if (colors.length) variantWhere.color = { in: colors, mode: "insensitive" }
+    if (sizes.length) variantWhere.size = { in: sizes, mode: "insensitive" }
+    where.variants = { some: variantWhere }
+  }
 
   try {
     const [products, total] = await Promise.all([
@@ -45,7 +56,7 @@ export async function GET(request: Request) {
           images: { orderBy: { sortOrder: "asc" } },
           variants: {
             where: { isActive: true },
-            include: { 
+            include: {
               inventory: true,
               images: { orderBy: { sortOrder: "asc" } },
             },
@@ -63,14 +74,14 @@ export async function GET(request: Request) {
           (sum, v) => sum + (v.inventory?.quantity || 0) - (v.inventory?.reserved || 0),
           0
         )
-        
+
         const productImages = p.images.map((img) => ({
           id: img.id,
           url: img.url,
           alt: img.alt,
           sortOrder: img.sortOrder,
         }))
-        
+
         const variantImages = p.variants.flatMap((v) =>
           v.images.map((img) => ({
             id: img.id,
@@ -79,9 +90,9 @@ export async function GET(request: Request) {
             sortOrder: img.sortOrder,
           }))
         )
-        
+
         const allImages = productImages.length > 0 ? productImages : variantImages
-        
+
         return {
           id: p.id,
           sku: p.sku,

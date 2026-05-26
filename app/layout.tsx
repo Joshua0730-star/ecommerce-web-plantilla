@@ -1,48 +1,49 @@
-import type React from "react"
-import type { Metadata } from "next"
-import { Analytics } from "@vercel/analytics/next"
-import { Suspense } from "react"
-import dynamic from "next/dynamic"
-import "./globals.css"
-import { AppProvider } from "@/contexts/app-context"
-import { Header } from "@/components/header/header"
-import { Footer } from "@/components/footer/footer"
-
-const CartSync = dynamic(() => import("@/components/cart/cart-sync").then(mod => ({ default: mod.CartSync })), {
-  ssr: false,
-})
-
-const GlobalComponents = dynamic(() => import("@/components/global-components").then(mod => ({ default: mod.GlobalComponents })), {
-  ssr: false,
-})
+import type React from "react";
+import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { Suspense } from "react";
+import "./globals.css";
+import { AppProvider } from "@/contexts/app-context";
+import { NextAuthProvider } from "@/components/providers/session-provider";
+import { Header } from "@/components/header/header";
+import { Footer } from "@/components/footer/footer";
+import { CartSync } from "@/components/cart/cart-sync";
+import { GlobalComponents } from "@/components/global-components";
+import { BottomNav } from "@/components/global/bottom-nav";
 
 export const metadata: Metadata = {
-  title: "Cap's Bro - Gorras Exclusivas Premium",
+  title: "ShopyJay - Tienda Online Premium",
   description:
-    "Descubre la colección más exclusiva de gorras premium. Diseños únicos, calidad superior y estilo urbano que define tu personalidad.",
-  keywords: "gorras premium, caps exclusivas, streetwear, moda urbana, accesorios premium",
-  authors: [{ name: "Cap's Bro" }],
-  creator: "Cap's Bro",
-  publisher: "Cap's Bro",
+    "Descubre productos exclusivos en ShopyJay. Diseños únicos, calidad superior y estilo que define tu personalidad.",
+  keywords: [
+    "shopyjay",
+    "tienda online",
+    "productos premium",
+    "streetwear",
+    "moda",
+  ],
+  authors: [{ name: "ShopyJay" }],
+  creator: "ShopyJay",
+  publisher: "ShopyJay",
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
-  metadataBase: new URL("https://capsbro.com"),
+  metadataBase: new URL("https://shopyjay.com"),
   openGraph: {
-    title: "Cap's Bro - Gorras Exclusivas Premium",
-    description: "Descubre la colección más exclusiva de gorras premium.",
-    url: "https://capsbro.com",
-    siteName: "Cap's Bro",
+    title: "ShopyJay - Tienda Online Premium",
+    description: "Descubre productos exclusivos en ShopyJay.",
+    url: "https://shopyjay.com",
+    siteName: "ShopyJay",
     locale: "es_ES",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cap's Bro - Gorras Exclusivas Premium",
-    description: "Descubre la colección más exclusiva de gorras premium.",
-    creator: "@capsbro",
+    title: "ShopyJay - Tienda Online Premium",
+    description: "Descubre productos exclusivos en ShopyJay.",
+    creator: "@shopyjay",
   },
   robots: {
     index: true,
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
     google: "google-site-verification-code",
   },
   generator: "v0.app",
-}
+};
 
 function PageSkeleton() {
   return (
@@ -75,33 +76,39 @@ function PageSkeleton() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html lang="es" className="scroll-smooth">
       <head>
-        <link rel="preconnect" href="https://rnoytfvlqswuzmgnsads.supabase.co" />
+        <link
+          rel="preconnect"
+          href="https://rnoytfvlqswuzmgnsads.supabase.co"
+        />
       </head>
       <body className="font-sans antialiased">
-        <AppProvider>
-          <CartSync />
-          <Header />
-          <div className="min-h-screen flex flex-col">
-            <main className="flex-1 page-content">
-              <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
-            </main>
-            <Footer />
-          </div>
-          <GlobalComponents />
-        </AppProvider>
+        <NextAuthProvider>
+          <AppProvider>
+            <CartSync />
+            <Header />
+            <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+              <main className="flex-1 page-content">
+                <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+              </main>
+              <Footer />
+            </div>
+            <BottomNav />
+            <GlobalComponents />
+          </AppProvider>
+        </NextAuthProvider>
         <Analytics />
       </body>
     </html>
-  )
+  );
 }

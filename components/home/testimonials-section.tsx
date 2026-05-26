@@ -1,20 +1,20 @@
-"use client"
+"use client";
 
-import { useState, useCallback, useEffect } from "react"
-import useEmblaCarousel from "embla-carousel-react"
-import { Star, Quote } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { useState, useCallback, useEffect } from "react";
+import useEmblaCarousel from "embla-carousel-react";
+import { Star, Quote } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { getSupabaseImageUrl } from "@/lib/image-utils";
 
 interface Testimonial {
-  id: string
-  name: string
-  username: string
-  avatar: string
-  rating: number
-  content: string
-  product: string
+  id: string;
+  name: string;
+  username: string;
+  avatar: string;
+  rating: number;
+  content: string;
+  product: string;
 }
 
 const testimonials: Testimonial[] = [
@@ -25,7 +25,7 @@ const testimonials: Testimonial[] = [
     avatar: "/young-man-profile.png",
     rating: 5,
     content:
-      "La calidad es increible. Llevo usando mi snapback de Caps Bro por 6 meses y sigue como nueva. El diseno es unico y siempre recibo cumplidos.",
+      "La calidad es increíble. Llevo usando mi producto de ShopyJay por 6 meses y sigue como nuevo. El diseño es único y siempre recibo cumplidos.",
     product: "Snapback Premium Black",
   },
   {
@@ -58,7 +58,7 @@ const testimonials: Testimonial[] = [
       "Me encanta la edicion limitada que compre. Es exactamente lo que buscaba para completar mi look streetwear. Calidad premium.",
     product: "Bucket Hat Streetwear",
   },
-]
+];
 
 function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
   return (
@@ -70,7 +70,9 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
               <Star
                 key={i}
                 className={`h-4 w-4 ${
-                  i < testimonial.rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
+                  i < testimonial.rating
+                    ? "fill-yellow-400 text-yellow-400"
+                    : "text-muted-foreground"
                 }`}
               />
             ))}
@@ -78,12 +80,17 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
 
           <div className="relative">
             <Quote className="absolute -top-2 -left-2 h-6 w-6 text-muted-foreground/30" />
-            <p className="text-muted-foreground leading-relaxed pl-4">{testimonial.content}</p>
+            <p className="text-muted-foreground leading-relaxed pl-4">
+              {testimonial.content}
+            </p>
           </div>
 
           <div className="flex items-center gap-3 pt-4 border-t border-border/50">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={getSupabaseImageUrl(testimonial.avatar)} alt={testimonial.name} />
+              <AvatarImage
+                src={getSupabaseImageUrl(testimonial.avatar)}
+                alt={testimonial.name}
+              />
               <AvatarFallback>
                 {testimonial.name
                   .split(" ")
@@ -92,8 +99,12 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-foreground">{testimonial.name}</div>
-              <div className="text-sm text-muted-foreground">{testimonial.username}</div>
+              <div className="font-medium text-foreground">
+                {testimonial.name}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {testimonial.username}
+              </div>
             </div>
           </div>
 
@@ -103,39 +114,40 @@ function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
 
 export function TestimonialsSection() {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ 
-    loop: true, 
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    loop: true,
     slidesToScroll: 1,
     dragFree: false,
-  })
+  });
 
   useEffect(() => {
-    if (!emblaApi) return
+    if (!emblaApi) return;
 
     const timer = setInterval(() => {
       if (emblaApi.canScrollNext()) {
-        emblaApi.scrollNext()
+        emblaApi.scrollNext();
       } else {
-        emblaApi.scrollTo(0, false)
+        emblaApi.scrollTo(0, false);
       }
-    }, 5000)
+    }, 5000);
 
-    return () => clearInterval(timer)
-  }, [emblaApi])
+    return () => clearInterval(timer);
+  }, [emblaApi]);
 
   return (
     <section className="py-20 bg-background">
       <div className="container mx-auto px-4">
         <div className="text-center space-y-4 mb-12">
           <h2 className="text-4xl lg:text-5xl font-bold tracking-tight">
-            Lo que dicen nuestros <span className="font-serif italic text-accent">clientes</span>
+            Lo que dicen nuestros{" "}
+            <span className="font-serif italic text-accent">clientes</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Miles de personas ya confian en la calidad y estilo de Caps Bro
+            Miles de personas ya confían en la calidad y estilo de ShopyJay
           </p>
         </div>
 
@@ -144,7 +156,14 @@ export function TestimonialsSection() {
           <div className="absolute right-0 top-0 bottom-0 w-12 md:w-20 bg-gradient-to-l from-background via-background/90 to-transparent pointer-events-none z-10" />
 
           <div className="overflow-hidden" ref={emblaRef}>
-            <div className="flex">{testimonials.map((testimonial) => (<TestimonialCard key={testimonial.id} testimonial={testimonial} />))}</div>
+            <div className="flex">
+              {testimonials.map((testimonial) => (
+                <TestimonialCard
+                  key={testimonial.id}
+                  testimonial={testimonial}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -152,7 +171,10 @@ export function TestimonialsSection() {
           <div className="inline-flex items-center gap-2 text-muted-foreground">
             <div className="flex items-center gap-1">
               {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                <Star
+                  key={i}
+                  className="h-4 w-4 fill-yellow-400 text-yellow-400"
+                />
               ))}
             </div>
             <span className="font-medium">4.9/5</span>
@@ -162,5 +184,5 @@ export function TestimonialsSection() {
         </div>
       </div>
     </section>
-  )
+  );
 }

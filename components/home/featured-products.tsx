@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ProductQuickAdd } from "@/components/product/product-quick-add"
 import { WishlistButton } from "@/components/wishlist/wishlist-button"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 type Product = {
   id: string
@@ -76,7 +77,7 @@ const ProductCardBase = memo(function ProductCardBase({
   product: Product
   showQuickAdd?: boolean
 }) {
-  const mainImage = getSupabaseImageUrl(product.images?.[0]?.url || product.image)
+  const mainImage = getSupabaseImageUrl(getMainImageUrl(product.images) || product.image)
   const discount = getDiscountPercentage(product.originalPrice || 0, product.price)
 
   return (
@@ -84,6 +85,7 @@ const ProductCardBase = memo(function ProductCardBase({
       <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
         <WishlistButton
           productId={product.id}
+          productSlug={product.slug}
           productName={product.name}
           productPrice={product.price}
           productImage={mainImage}

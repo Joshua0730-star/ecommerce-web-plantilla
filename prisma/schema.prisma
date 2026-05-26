@@ -8,37 +8,87 @@ datasource db {
 }
 
 model User {
-  id                String             @id @default(uuid())
-  name              String
-  email             String             @unique @db.Citext
-  passwordHash      String
-  lastLoginAt       DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-  emailVerifiedAt   DateTime?
-  role              UserRole           @default(USER)
-  addresses         Address[]
-  auditLogs         AuditLog[]
-  carts             Cart[]
-  orders            Order[]
-  refreshTokens     RefreshToken[]
-  reviews           Review[]
-  verificationCodes VerificationCode[]
-  wishlists         Wishlist[]
+  id                       String             @id @default(uuid())
+  name                     String?
+  email                    String             @unique @db.Citext
+  emailVerified            DateTime?          @map("emailVerifiedAt")
+  image                    String?
+  passwordHash             String?
+  lastLoginAt              DateTime?
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  role                     UserRole           @default(USER)
+  plan                     PlanTier           @default(FREE)
+  emailNotificationsEnabled Boolean           @default(false)
+  notifyOnNewOrder         Boolean           @default(true)
+  notifyOnPaymentSuccess   Boolean           @default(true)
+  notifyOnPaymentFailed    Boolean           @default(true)
+  subscription             Subscription?
+  accounts                 Account[]
+  sessions                 Session[]
+  addresses                Address[]
+  auditLogs                AuditLog[]
+  carts                    Cart[]
+  emailLogs                EmailLog[]
+  orders                   Order[]
+  reviews                  Review[]
+  refreshTokens            RefreshToken[]
+  verificationCodes        VerificationCode[]
+  wishlists                Wishlist[]
 }
 
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Legacy: usado por admin-panel-cb para su propia sesión con refresh tokens.
+// CAP-BROS (frontend público) usa Auth.js (Session) y NO escribe aquí.
 model RefreshToken {
-  id          String    @id @default(uuid())
+  id          String    @id @default(cuid())
   userId      String
   tokenHash   String    @unique
+  fingerprint String?
   expiresAt   DateTime
   revokedAt   DateTime?
-  fingerprint String?
   createdAt   DateTime  @default(now())
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, revokedAt], map: "idx_refreshtoken_user_revoked")
-  @@map("RefreshToken")
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Product {
@@ -81,10 +131,11 @@ model ProductVariant {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  inventory Inventory?
-  images    ProductImage[]
-  cartItems CartItem[]
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory   Inventory?
+  images      ProductImage[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
 
   @@unique([productId, color, size], map: "idx_variant_product_color_size")
   @@index([productId, isActive], map: "idx_variant_product_active")
@@ -96,9 +147,10 @@ model ProductImage {
   variantId String?
   url       String
   alt       String?
+  isMain    Boolean @default(false)
   sortOrder Int     @default(0)
-  product   Product?   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  product   Product?         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   ProductVariant?  @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@index([productId, sortOrder], map: "idx_productimage_product_sort")
   @@index([variantId, sortOrder], map: "idx_productimage_variant_sort")
@@ -157,15 +209,18 @@ model OrderItem {
   id        String  @id @default(uuid())
   orderId   String
   productId String
+  variantId String?
   quantity  Int
   unitPrice Decimal @db.Decimal(12, 2)
   currency  String  @default("COP") @db.Char(3)
   subtotal  Decimal @db.Decimal(12, 2)
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id])
+  order     Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product          @relation(fields: [productId], references: [id])
+  variant   ProductVariant?  @relation(fields: [variantId], references: [id])
 
   @@index([orderId], map: "idx_orderitem_order")
   @@index([productId], map: "idx_orderitem_product")
+  @@index([variantId], map: "idx_orderitem_variant")
 }
 
 model Payment {
@@ -297,8 +352,7 @@ enum PaymentStatus {
 }
 
 enum PaymentProvider {
-  STRIPE
-  PAYPAL
+  WOMPI
   MANUAL
 }
 
@@ -306,7 +360,9 @@ enum AuditAction {
   LOGIN_SUCCESS
   LOGIN_FAILED
   ORDER_CREATED
+  ORDER_PAID
   ORDER_CANCELLED
+  PAYMENT_FAILED
 }
 
 enum CartStatus {
@@ -334,4 +390,71 @@ enum NotificationType {
   USER
   INVENTORY
   SYSTEM
+}
+
+model EmailLog {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  subject   String
+  recipient String
+  status    String   @default("sent")
+  error     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "idx_emaillog_user_created")
+  @@index([type, createdAt], map: "idx_emaillog_type_created")
+  @@map("EmailLog")
+}
+
+model Subscription {
+  id                       String               @id @default(uuid())
+  userId                   String               @unique
+  stripeCustomerId         String               @unique
+  stripeSubscriptionId     String?              @unique
+  stripePriceId            String?
+  plan                     PlanTier             @default(FREE)
+  status                   SubscriptionStatus   @default(INACTIVE)
+  currentPeriodStart       DateTime?
+  currentPeriodEnd         DateTime?
+  cancelAtPeriodEnd        Boolean              @default(false)
+  trialEnd                 DateTime?
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+  user                     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([stripeCustomerId])
+  @@index([stripeSubscriptionId])
+  @@map("Subscription")
+}
+
+enum PlanTier {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+  INACTIVE
+}
+
+model Taxonomy {
+  id        String       @id @default(uuid())
+  type      TaxonomyType
+  value     String
+  hex       String?
+  createdAt DateTime     @default(now())
+
+  @@unique([type, value], map: "idx_taxonomy_type_value")
+  @@index([type], map: "idx_taxonomy_type")
+}
+
+enum TaxonomyType {
+  CATEGORY
+  COLOR
+  SIZE
 }

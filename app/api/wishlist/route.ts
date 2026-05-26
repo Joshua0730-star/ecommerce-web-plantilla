@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { headers } from "next/headers"
 import { prisma } from "@/lib/prisma"
 import { getSessionId } from "@/lib/auth"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 export async function GET() {
   try {
@@ -20,13 +21,13 @@ export async function GET() {
     }
 
     const wishlist = await prisma.wishlist.findMany({
-      where: whereClause,
+      where: { ...whereClause, product: { isActive: true } },
       include: {
         product: {
           include: {
             images: {
-              where: { sortOrder: 0 },
               take: 1,
+              orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }],
             },
             variants: {
               where: { isActive: true },
@@ -48,7 +49,7 @@ export async function GET() {
           id: item.product.id,
           name: item.product.name,
           price: Number(item.product.price),
-          image: item.product.images[0]?.url || null,
+          image: getMainImageUrl(item.product.images) || null,
           stock: totalStock,
           addedAt: item.createdAt,
         }

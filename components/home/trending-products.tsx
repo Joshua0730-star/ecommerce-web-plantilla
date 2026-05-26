@@ -5,6 +5,7 @@ import { TrendingUp, ArrowRight, Flame } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { getSupabaseImageUrl } from "@/lib/image-utils"
+import { getMainImageUrl } from "@/lib/utils/image"
 
 type Product = {
   id: string
@@ -64,7 +65,7 @@ const TrendingProductCard = memo(function TrendingProductCard({
   product: Product
   rank: number
 }) {
-  const mainImage = getSupabaseImageUrl(product.images?.[0]?.url || product.image)
+  const mainImage = getSupabaseImageUrl(getMainImageUrl(product.images) || product.image)
 
   return (
     <Link

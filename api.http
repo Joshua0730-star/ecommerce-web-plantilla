@@ -1,0 +1,11 @@
+### Crear un usuario con role de Admin
+POST http://localhost:3000/api/auth/signup
+Content-Type: application/json
+
+{
+  "email": "josmarcarvajal600@gmail.com",
+  "password": "123456789",
+  "name": "Josmar Carvajal",
+  "role": "ADMIN"
+}
+

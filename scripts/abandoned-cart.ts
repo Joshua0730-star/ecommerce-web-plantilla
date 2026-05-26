@@ -14,7 +14,7 @@ const prisma = new PrismaClient({
 });
 
 const ABANDONED_CART_HOURS = parseInt(process.env.ABANDONED_CART_HOURS || "24");
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://capbros.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://shopyjay.com";
 
 async function getAbandonedCarts() {
   const thresholdDate = new Date(Date.now() - ABANDONED_CART_HOURS * 60 * 60 * 1000);
@@ -24,7 +24,7 @@ async function getAbandonedCarts() {
       status: "ACTIVE",
       updatedAt: { lt: thresholdDate },
       user: {
-        emailVerifiedAt: { not: null },
+        emailVerified: { not: null },
         email: { not: null },
       },
     },
@@ -86,11 +86,11 @@ async function sendAbandonedCartEmail(
     <html>
     <head>
       <meta charset="utf-8">
-      <title>¿Olvidaste algo? - CAP-BROS</title>
+      <title>¿Olvidaste algo? - ShopyJay</title>
     </head>
     <body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       <div style="background: #1a1a2e; color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; color: #e94560;">CAP-BROS</h1>
+        <h1 style="margin: 0; color: #e94560;">ShopyJay</h1>
         <p style="margin: 10px 0 0 0;">¿Olvidaste algo?</p>
       </div>
       <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 8px 8px;">
@@ -126,9 +126,9 @@ async function sendAbandonedCartEmail(
   `;
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM || "CAP-BROS <noreply@capbros.com>",
+    from: process.env.SMTP_FROM || "ShopyJay <noreply@shopyjay.com>",
     to: email,
-    subject: "¿Olvidaste algo? Tu carrito en CAP-BROS te está esperando",
+    subject: "¿Olvidaste algo? Tu carrito en ShopyJay te está esperando",
     html,
   });
 
@@ -151,11 +151,68 @@ async function markCartAsAbandoned(cartId: string) {
   logger.info(`[Cart] Cart ${cartId} marked as abandoned`);
 }
 
+async function cleanupExpiredTokens() {
+  const result = await prisma.session.deleteMany({
+    where: { expires: { lt: new Date() } },
+  });
+  logger.info(`[Cleanup] Deleted ${result.count} expired sessions`);
+}
+
+async function cleanupStalePendingOrders() {
+  const threshold = new Date(Date.now() - 30 * 60 * 1000); // 30 minutes
+
+  const staleOrders = await prisma.order.findMany({
+    where: {
+      status: "PENDING",
+      createdAt: { lt: threshold },
+    },
+    select: { id: true },
+  });
+
+  if (staleOrders.length === 0) return;
+
+  const staleIds = staleOrders.map((o) => o.id);
+
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.updateMany({
+      where: { orderId: { in: staleIds }, status: "PENDING" },
+      data: { status: "EXPIRED" },
+    });
+
+    await tx.order.updateMany({
+      where: { id: { in: staleIds } },
+      data: { status: "CANCELLED" },
+    });
+
+    for (const orderId of staleIds) {
+      const items = await tx.orderItem.findMany({
+        where: { orderId },
+        include: { product: { include: { variants: { include: { inventory: true } } } } },
+      });
+
+      for (const item of items) {
+        for (const variant of item.product.variants) {
+          if (variant.inventory && variant.inventory.reserved >= item.quantity) {
+            await tx.inventory.update({
+              where: { variantId: variant.id },
+              data: { reserved: { decrement: item.quantity } },
+            });
+          }
+        }
+      }
+    }
+  });
+
+  logger.info(`[Cleanup] Cancelled ${staleIds.length} stale PENDING orders and released inventory`);
+}
+
 async function main() {
   const startTime = Date.now();
   logger.info(`[Cron] Starting abandoned cart check (threshold: ${ABANDONED_CART_HOURS}h)`);
 
   try {
+    await cleanupExpiredTokens();
+    await cleanupStalePendingOrders();
     const abandonedCarts = await getAbandonedCarts();
     logger.info(`[Cron] Found ${abandonedCarts.length} abandoned carts`);
 

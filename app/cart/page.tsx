@@ -11,7 +11,7 @@ import { CART_COOKIE_NAME } from "@/lib/cart/redis"
 export const dynamic = "force-dynamic"
 
 export default async function CartPage() {
-  const cookieStore = cookies()
+  const cookieStore = await cookies()
   const sessionId = cookieStore.get(CART_COOKIE_NAME)?.value
   
   const { items } = await getCart()

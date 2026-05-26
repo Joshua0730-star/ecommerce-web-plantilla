@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import Link from "next/link"
-import { Home } from "lucide-react"
-import { MapPin, Phone, Mail, Clock, Send } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useToasts } from "@/contexts/app-context"
+import { useState } from "react";
+import Link from "next/link";
+import { Home } from "lucide-react";
+import { MapPin, Phone, Mail, Clock, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToasts } from "@/contexts/app-context";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -19,42 +19,42 @@ export default function ContactPage() {
     email: "",
     subject: "",
     message: "",
-  })
-  const [isLoading, setIsLoading] = useState(false)
-  const { addToast } = useToasts()
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const { addToast } = useToasts();
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+    e.preventDefault();
+    setIsLoading(true);
 
     try {
       // Simular envío del formulario
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      await new Promise((resolve) => setTimeout(resolve, 2000));
 
       addToast({
         type: "success",
         title: "Mensaje enviado",
         message: "Te responderemos pronto. Gracias por contactarnos.",
         duration: 5000,
-      })
+      });
 
       // Limpiar formulario
-      setFormData({ name: "", email: "", subject: "", message: "" })
+      setFormData({ name: "", email: "", subject: "", message: "" });
     } catch (error) {
       addToast({
         type: "error",
         title: "Error",
         message: "No pudimos enviar tu mensaje. Inténtalo de nuevo.",
         duration: 5000,
-      })
+      });
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -72,11 +72,12 @@ export default function ContactPage() {
         {/* Header */}
         <div className="text-center mb-16">
           <h1 className="text-4xl font-bold tracking-tight mb-4">
-            Ponte en <span className="font-serif italic text-accent">contacto</span>
+            Ponte en{" "}
+            <span className="font-serif italic text-accent">contacto</span>
           </h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            ¿Tienes alguna pregunta sobre nuestros productos? ¿Necesitas ayuda con tu pedido? Estamos aquí para
-            ayudarte.
+            ¿Tienes alguna pregunta sobre nuestros productos? ¿Necesitas ayuda
+            con tu pedido? Estamos aquí para ayudarte.
           </p>
         </div>
 
@@ -105,9 +106,9 @@ export default function ContactPage() {
                   <div>
                     <h3 className="font-medium mb-1">Teléfono</h3>
                     <p className="text-sm text-muted-foreground">
-                      +57 (1) 234-5678
+                      +57 (1) 000 0000
                       <br />
-                      WhatsApp: +57 300 123 4567
+                      WhatsApp: +57 300 000 0000
                     </p>
                   </div>
                 </div>
@@ -117,9 +118,9 @@ export default function ContactPage() {
                   <div>
                     <h3 className="font-medium mb-1">Email</h3>
                     <p className="text-sm text-muted-foreground">
-                      info@capsbro.com
+                      contacto@shopyjay.com
                       <br />
-                      ventas@capsbro.com
+                      ventas@shopyjay.com
                     </p>
                   </div>
                 </div>
@@ -148,17 +149,26 @@ export default function ContactPage() {
               <CardContent className="space-y-3">
                 <div className="text-sm">
                   <h4 className="font-medium mb-1">¿Cuánto demora el envío?</h4>
-                  <p className="text-muted-foreground">2-3 días hábiles en Bogotá, 3-5 días en otras ciudades.</p>
-                </div>
-                <div className="text-sm">
-                  <h4 className="font-medium mb-1">¿Puedo cambiar mi pedido?</h4>
                   <p className="text-muted-foreground">
-                    Sí, dentro de las primeras 2 horas después de realizar el pedido.
+                    2-3 días hábiles en Bogotá, 3-5 días en otras ciudades.
                   </p>
                 </div>
                 <div className="text-sm">
-                  <h4 className="font-medium mb-1">¿Hacen envíos internacionales?</h4>
-                  <p className="text-muted-foreground">Actualmente solo enviamos dentro de Colombia.</p>
+                  <h4 className="font-medium mb-1">
+                    ¿Puedo cambiar mi pedido?
+                  </h4>
+                  <p className="text-muted-foreground">
+                    Sí, dentro de las primeras 2 horas después de realizar el
+                    pedido.
+                  </p>
+                </div>
+                <div className="text-sm">
+                  <h4 className="font-medium mb-1">
+                    ¿Hacen envíos internacionales?
+                  </h4>
+                  <p className="text-muted-foreground">
+                    Actualmente solo enviamos dentro de Colombia.
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -178,7 +188,9 @@ export default function ContactPage() {
                       <Input
                         id="name"
                         value={formData.name}
-                        onChange={(e) => handleInputChange("name", e.target.value)}
+                        onChange={(e) =>
+                          handleInputChange("name", e.target.value)
+                        }
                         required
                         placeholder="Tu nombre"
                       />
@@ -189,7 +201,9 @@ export default function ContactPage() {
                         id="email"
                         type="email"
                         value={formData.email}
-                        onChange={(e) => handleInputChange("email", e.target.value)}
+                        onChange={(e) =>
+                          handleInputChange("email", e.target.value)
+                        }
                         required
                         placeholder="tu@email.com"
                       />
@@ -201,7 +215,9 @@ export default function ContactPage() {
                     <Input
                       id="subject"
                       value={formData.subject}
-                      onChange={(e) => handleInputChange("subject", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("subject", e.target.value)
+                      }
                       required
                       placeholder="¿En qué podemos ayudarte?"
                     />
@@ -212,14 +228,21 @@ export default function ContactPage() {
                     <Textarea
                       id="message"
                       value={formData.message}
-                      onChange={(e) => handleInputChange("message", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("message", e.target.value)
+                      }
                       required
                       placeholder="Cuéntanos más detalles..."
                       rows={6}
                     />
                   </div>
 
-                  <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={isLoading}
+                  >
                     {isLoading ? (
                       "Enviando..."
                     ) : (
@@ -236,5 +259,5 @@ export default function ContactPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }
