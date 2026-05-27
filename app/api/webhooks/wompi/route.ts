@@ -2,7 +2,6 @@ import { type NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { log } from "@/lib/logger"
 import { enqueueOrderProcessing } from "@/lib/queue"
-import { sendOrderConfirmation } from "@/lib/email"
 import { publishUserEvent } from "@/lib/events/bus"
 import { notifyAdminPanel } from "@/lib/webhooks/admin-panel"
 import { verifyEventSignature, mapWompiStatusToPayment, type WompiTransaction } from "@/lib/wompi"
@@ -27,7 +26,7 @@ function markEventProcessed(key: string) {
 async function createAdminNotification(title: string, message: string, type: "ORDER" | "USER" | "INVENTORY" | "SYSTEM", link?: string) {
   try {
     const notif = await prisma.notification.create({ data: { title, message, type, link } })
-    void notifyAdminPanel({ type: "notification.created", data: notif }).catch(() => {})
+    void notifyAdminPanel({ type: "notification.created", data: notif }).catch(() => { })
   } catch (err) {
     log.warn("Failed to create admin notification", { error: (err as Error).message })
   }
@@ -89,7 +88,7 @@ async function handleApproved(tx: WompiTransaction) {
           quantity: item.variant.inventory ? item.variant.inventory.quantity - item.quantity : 0,
           reserved: item.variant.inventory ? Math.max(0, item.variant.inventory.reserved - item.quantity) : 0,
         },
-      }).catch(() => {})
+      }).catch(() => { })
     }
   }
 
@@ -106,32 +105,6 @@ async function handleApproved(tx: WompiTransaction) {
     })),
   }).catch((err) => log.error("Failed to enqueue order processing", { orderId, error: err.message }))
 
-  void sendOrderConfirmation({
-    orderId: order.id,
-    orderNumber: order.id.slice(0, 8).toUpperCase(),
-    customerName: order.user.name || undefined,
-    customerEmail: order.user.email!,
-    items: order.items.map((it) => ({
-      productName: it.product.name,
-      quantity: it.quantity,
-      price: Number(it.unitPrice),
-    })),
-    subtotal: order.items.reduce((s, it) => s + Number(it.unitPrice) * it.quantity, 0),
-    shipping:
-      Number(order.total) -
-      order.items.reduce((s, it) => s + Number(it.unitPrice) * it.quantity, 0),
-    total: Number(order.total),
-    shippingAddress: order.shippingAddress
-      ? {
-          line1: order.shippingAddress.line1,
-          line2: order.shippingAddress.line2,
-          city: order.shippingAddress.city,
-          state: order.shippingAddress.state,
-          postalCode: order.shippingAddress.postalCode,
-        }
-      : null,
-  }).catch((err) => log.error("Failed to send confirmation email", { orderId, error: err.message }))
-
   // SSE: avisa al cliente conectado
   void publishUserEvent(order.userId, {
     type: "order.updated",
@@ -139,12 +112,12 @@ async function handleApproved(tx: WompiTransaction) {
     status: "PAID",
     paymentStatus: "SUCCEEDED",
     paidAt: new Date().toISOString(),
-  }).catch(() => {})
+  }).catch(() => { })
 
   void notifyAdminPanel({
     type: "order.updated",
     data: { orderId, status: "PAID", paymentStatus: "SUCCEEDED", paidAt: new Date().toISOString(), provider: "WOMPI" },
-  }).catch(() => {})
+  }).catch(() => { })
 
   await createAdminNotification(
     "Pago exitoso",
@@ -201,12 +174,12 @@ async function handleFailed(tx: WompiTransaction) {
     status: "CANCELLED",
     paymentStatus: "FAILED",
     error: tx.status_message ?? null,
-  }).catch(() => {})
+  }).catch(() => { })
 
   void notifyAdminPanel({
     type: "order.updated",
     data: { orderId, status: "CANCELLED", paymentStatus: "FAILED", error: tx.status_message, provider: "WOMPI" },
-  }).catch(() => {})
+  }).catch(() => { })
 
   await createAdminNotification(
     "Pago fallido",

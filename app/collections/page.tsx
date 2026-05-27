@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { CollectionsClient } from "@/components/catalog/collections-client";
 import { Skeleton } from "@/components/ui/skeleton";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 async function getInitialProducts() {
