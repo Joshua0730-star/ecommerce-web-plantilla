@@ -409,12 +409,16 @@ model EmailLog {
   @@map("EmailLog")
 }
 
+// Suscripción PRO del admin panel (admin-panel-cb). CAP-BROS no escribe aquí;
+// el modelo se comparte porque ambos apps usan la misma BD. Wompi recurrente.
 model Subscription {
   id                       String               @id @default(uuid())
   userId                   String               @unique
-  stripeCustomerId         String               @unique
-  stripeSubscriptionId     String?              @unique
-  stripePriceId            String?
+  wompiPaymentSourceId     Int?                 @unique
+  customerEmail            String?
+  lastTransactionId        String?              @unique
+  lastChargeAttemptAt      DateTime?
+  failedChargeAttempts     Int                  @default(0)
   plan                     PlanTier             @default(FREE)
   status                   SubscriptionStatus   @default(INACTIVE)
   currentPeriodStart       DateTime?
@@ -425,8 +429,8 @@ model Subscription {
   updatedAt                DateTime             @updatedAt
   user                     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([stripeCustomerId])
-  @@index([stripeSubscriptionId])
+  @@index([currentPeriodEnd, status])
+  @@index([lastTransactionId])
   @@map("Subscription")
 }
 
