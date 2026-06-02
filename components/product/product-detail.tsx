@@ -62,6 +62,7 @@ interface ProductData {
   isNew: boolean;
   isLimited: boolean;
   isBestseller: boolean;
+  rating: number;
   features: string[];
   images: { id: string; url: string; alt: string | null }[];
   reviews: Review[];
@@ -253,16 +254,22 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
           </h1>
           <div className="flex items-center gap-4 mb-4">
             <div className="flex items-center gap-1">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star
-                  key={i}
-                  className={`h-4 w-4 ${
-                    i < Math.round(reviewsStats._avg.rating || 0)
-                      ? "fill-yellow-400 text-yellow-400"
-                      : "text-muted"
-                  }`}
-                />
-              ))}
+              {(() => {
+                const displayRating =
+                  product.rating > 0
+                    ? product.rating
+                    : reviewsStats._avg.rating || 0;
+                return Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    className={`h-4 w-4 ${
+                      i < Math.round(displayRating)
+                        ? "fill-yellow-400 text-yellow-400"
+                        : "text-muted"
+                    }`}
+                  />
+                ));
+              })()}
               <span className="text-sm text-muted-foreground ml-2">
                 ({reviewsStats._count.id} reseñas)
               </span>

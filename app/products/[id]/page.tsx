@@ -143,6 +143,7 @@ async function getProduct(id: string) {
     isNew: product.isNew,
     isLimited: product.isLimited,
     isBestseller: product.isBestseller,
+    rating: product.rating,
     features: product.features,
     images: product.images.map((img) => ({
       id: img.id,

@@ -83,6 +83,7 @@ export async function GET(
       isNew: product.isNew,
       isLimited: product.isLimited,
       isBestseller: product.isBestseller,
+      rating: product.rating,
       originalPrice: product.originalPrice ? Number(product.originalPrice) : null,
       stock: totalStock,
       images: allImages,

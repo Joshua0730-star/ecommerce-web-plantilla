@@ -5,6 +5,8 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
+  // Conexión directa (puerto 5432) para DDL: db push, migrate, introspect.
+  // El pooler PgBouncer en 6543 no soporta DDL ni prepared statements.
   directUrl = env("DIRECT_URL")
 }
 
@@ -110,6 +112,7 @@ model Product {
   isNew            Boolean        @default(false)
   material         String?
   originalPrice    Decimal?       @db.Decimal(12, 2)
+  rating           Int            @default(0)
   cartItems        CartItem[]
   orderItems       OrderItem[]
   images           ProductImage[]
@@ -409,15 +412,21 @@ model EmailLog {
   @@map("EmailLog")
 }
 
-// Suscripción PRO del admin panel (admin-panel-cb). CAP-BROS no escribe aquí;
-// el modelo se comparte porque ambos apps usan la misma BD. Wompi recurrente.
+// Suscripción PRO del admin panel. Usa Wompi (Colombia) con cobro recurrente
+// manual: se guarda payment_source_id (token persistente de tarjeta) y un cron
+// diario cobra las suscripciones cuando currentPeriodEnd vence.
 model Subscription {
   id                       String               @id @default(uuid())
   userId                   String               @unique
+  // Wompi payment_source.id (token recurrente de tarjeta). Numérico en la API.
   wompiPaymentSourceId     Int?                 @unique
+  // Email registrado como customer en Wompi (no hay objeto Customer, se persiste aquí).
   customerEmail            String?
+  // Última transacción procesada (cobro inicial o renovación más reciente).
   lastTransactionId        String?              @unique
+  // Marca de tiempo del último intento de cobro recurrente (éxito o fallo).
   lastChargeAttemptAt      DateTime?
+  // Contador de fallos consecutivos (se resetea al primer éxito).
   failedChargeAttempts     Int                  @default(0)
   plan                     PlanTier             @default(FREE)
   status                   SubscriptionStatus   @default(INACTIVE)
