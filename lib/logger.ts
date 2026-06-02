@@ -6,15 +6,15 @@ export const logger = pino({
   level: process.env.LOG_LEVEL || (isDev ? 'debug' : 'info'),
   transport: isDev
     ? {
-        target: 'pino-pretty',
-        options: {
-          colorize: true,
-          translateTime: 'SYS:standard',
-          ignore: 'pid,hostname',
-          singleLine: false,
-          worker: false,
-        },
-      }
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'SYS:standard',
+        ignore: 'pid,hostname',
+        singleLine: false,
+        worker: false,
+      },
+    }
     : undefined,
   base: {
     service: 'cap-bros',
@@ -37,45 +37,47 @@ export function createServiceLogger(service: string) {
 export interface OperationTimer {
   success: <T>(result: T, metadata?: Record<string, unknown>) => T;
   error: (error: Error, metadata?: Record<string, unknown>) => never;
+  start: () => OperationTimer;
 }
 
-export function instrument<T>(
+export function instrument(
   operation: string,
   metadata?: Record<string, unknown>
-): { start: () => OperationTimer } {
+): OperationTimer {
   const startTime = process.hrtime.bigint();
 
-  return {
-    start: () => ({
-      success: (result: T, extraMeta?: Record<string, unknown>) => {
-        const duration = Number(process.hrtime.bigint() - startTime) / 1e6;
-        logger.info({
-          operation,
-          duration,
-          ...metadata,
-          ...extraMeta,
-          status: 'success',
-        });
-        return result;
-      },
-      error: (error: Error, extraMeta?: Record<string, unknown>) => {
-        const duration = Number(process.hrtime.bigint() - startTime) / 1e6;
-        logger.error({
-          operation,
-          duration,
-          error: {
-            message: error.message,
-            name: error.name,
-            stack: error.stack,
-          },
-          ...metadata,
-          ...extraMeta,
-          status: 'error',
-        });
-        throw error;
-      },
-    }),
+  const timer: OperationTimer = {
+    success: <T>(result: T, extraMeta?: Record<string, unknown>) => {
+      const duration = Number(process.hrtime.bigint() - startTime) / 1e6;
+      logger.info({
+        operation,
+        duration,
+        ...metadata,
+        ...extraMeta,
+        status: 'success',
+      });
+      return result;
+    },
+    error: (error: Error, extraMeta?: Record<string, unknown>) => {
+      const duration = Number(process.hrtime.bigint() - startTime) / 1e6;
+      logger.error({
+        operation,
+        duration,
+        error: {
+          message: error.message,
+          name: error.name,
+          stack: error.stack,
+        },
+        ...metadata,
+        ...extraMeta,
+        status: 'error',
+      });
+      throw error;
+    },
+    start: () => timer,
   };
+
+  return timer;
 }
 
 export const log = {

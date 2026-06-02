@@ -107,7 +107,7 @@ export function validateOrThrow<T>(schema: z.ZodSchema<T>, data: unknown): T {
 
 export class ValidationError extends Error {
   constructor(
-    public issues: z.ZodError["flatten"],
+    public issues: ReturnType<z.ZodError["flatten"]>,
     message = "Validation failed"
   ) {
     super(message)

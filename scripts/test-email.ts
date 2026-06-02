@@ -20,7 +20,7 @@ async function testResendConnection() {
     }
 
     console.log("✅ Conexión con Resend exitosa!");
-    console.log(`   Dominios configurados: ${data?.length || 0}\n`);
+    console.log(`   Dominios configurados: ${Array.isArray(data) ? data.length : 0}\n`);
   } catch (err) {
     console.error("❌ Error de conexión:", err);
     process.exit(1);

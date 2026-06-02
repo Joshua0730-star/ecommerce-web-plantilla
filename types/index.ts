@@ -31,7 +31,9 @@ export interface ProductBasic {
   images?: { id: string; url: string; alt?: string | null; isMain?: boolean }[]
   colors?: string[] | ProductColor[]
   sizes?: string[] | ProductSize[]
+  category?: string | null
   isNew?: boolean
   isLimited?: boolean
+  isBestseller?: boolean
 }
 

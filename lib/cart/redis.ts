@@ -10,8 +10,8 @@ export interface CartItemData {
   price: number
   originalPrice?: number
   image: string
-  selectedColor: string
-  selectedSize: string
+  selectedColor: string | null
+  selectedSize: string | null
   quantity: number
   stock: number
 }

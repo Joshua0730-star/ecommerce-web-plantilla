@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import type { CartItemData } from "./redis"
 import { getMainImageUrl } from "@/lib/utils/image"
@@ -12,8 +13,8 @@ export interface DbCartItem {
   price: number
   originalPrice?: number
   image: string
-  selectedColor: string
-  selectedSize: string
+  selectedColor: string | null
+  selectedSize: string | null
   quantity: number
   stock: number
 }
@@ -73,8 +74,8 @@ export async function getCartBySession(sessionId: string): Promise<DbCart | null
       name: item.product.name,
       price: Number(item.product.price),
       image: getMainImageUrl(item.product.images) || "",
-      selectedColor: item.selectedColor,
-      selectedSize: item.selectedSize,
+      selectedColor: item.variant?.color ?? null,
+      selectedSize: item.variant?.size ?? null,
       quantity: item.quantity,
       stock: item.variant
         ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
@@ -126,8 +127,8 @@ export async function getCartByUser(userId: string): Promise<DbCart | null> {
       price: Number(item.product.price),
       originalPrice: undefined,
       image: getMainImageUrl(item.product.images) || "",
-      selectedColor: item.selectedColor,
-      selectedSize: item.selectedSize,
+      selectedColor: item.variant?.color ?? null,
+      selectedSize: item.variant?.size ?? null,
       quantity: item.quantity,
       stock: item.variant
         ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
@@ -208,8 +209,8 @@ export async function syncCartToDb(
         name: item.product.name,
         price: Number(item.product.price),
         image: getMainImageUrl(item.product.images) || "",
-        selectedColor: item.selectedColor,
-        selectedSize: item.selectedSize,
+        selectedColor: item.variant?.color ?? null,
+        selectedSize: item.variant?.size ?? null,
         quantity: item.quantity,
         stock: item.variant
           ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
@@ -278,8 +279,8 @@ export async function syncCartToDb(
       name: item.product.name,
       price: Number(item.product.price),
       image: getMainImageUrl(item.product.images) || "",
-      selectedColor: item.selectedColor,
-      selectedSize: item.selectedSize,
+      selectedColor: item.variant?.color ?? null,
+      selectedSize: item.variant?.size ?? null,
       quantity: item.quantity,
       stock: item.variant
         ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)
@@ -318,12 +319,35 @@ export async function mergeUserCart(
 
   const expiresAt = getExpiryDate()
 
-  let cart = await prisma.cart.findFirst({
+  const existing = await prisma.cart.findFirst({
     where: { userId, status: "ACTIVE" },
+    select: { id: true },
   })
 
-  if (cart) {
-    await prisma.cartItem.deleteMany({ where: { cartId: cart.id } })
+  const cartInclude = Prisma.validator<Prisma.CartInclude>()({
+    items: {
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            price: true,
+            images: { take: 1, orderBy: [{ isMain: "desc" }, { sortOrder: "asc" }] },
+          },
+        },
+        variant: {
+          include: {
+            inventory: { select: { quantity: true, reserved: true } },
+          },
+        },
+      },
+    },
+  })
+
+  let cart: Prisma.CartGetPayload<{ include: typeof cartInclude }>
+
+  if (existing) {
+    await prisma.cartItem.deleteMany({ where: { cartId: existing.id } })
     const cartItems = []
     for (const item of mergedItems) {
       const variant = await prisma.productVariant.findFirst({
@@ -335,7 +359,7 @@ export async function mergeUserCart(
         select: { id: true },
       })
       cartItems.push({
-        cartId: cart!.id,
+        cartId: existing.id,
         productId: item.productId,
         quantity: item.quantity,
         variantId: variant?.id || null,
@@ -343,7 +367,7 @@ export async function mergeUserCart(
     }
     await prisma.cartItem.createMany({ data: cartItems })
     cart = await prisma.cart.update({
-      where: { id: cart.id },
+      where: { id: existing.id },
       data: {
         sessionId,
         expiresAt,
@@ -430,8 +454,8 @@ export async function mergeUserCart(
       name: item.product.name,
       price: Number(item.product.price),
       image: getMainImageUrl(item.product.images) || "",
-      selectedColor: item.selectedColor,
-      selectedSize: item.selectedSize,
+      selectedColor: item.variant?.color ?? null,
+      selectedSize: item.variant?.size ?? null,
       quantity: item.quantity,
       stock: item.variant
         ? (item.variant.inventory?.quantity || 0) - (item.variant.inventory?.reserved || 0)

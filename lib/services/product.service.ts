@@ -64,7 +64,7 @@ async function fetchProductsFromDb(params: ProductListParams = {}) {
       _count: {
         select: {
           reviews: true,
-          wishlists: true,
+          wishlistItems: true,
         },
       },
     },
@@ -130,7 +130,7 @@ async function fetchProductBySlugFromDb(slug: string) {
       _count: {
         select: {
           reviews: true,
-          wishlists: true,
+          wishlistItems: true,
           orderItems: true,
         },
       },

@@ -63,16 +63,16 @@ export const getFeaturedProducts = async (limit: number = 4): Promise<HomePagePr
       alt: img.alt,
       sortOrder: img.sortOrder,
     }))
-    
+
     const variantImages = p.variants.flatMap((v) =>
       v.images.map((img) => ({
         id: img.id,
         url: img.url,
-        alt: img.color || v.color || null,
+        alt: v.color || null,
         sortOrder: img.sortOrder,
       }))
     )
-    
+
     const allImages = productImages.length > 0 ? productImages : variantImages
 
     return {
@@ -131,16 +131,16 @@ export const getTrendingProducts = async (limit: number = 4): Promise<HomePagePr
       alt: img.alt,
       sortOrder: img.sortOrder,
     }))
-    
+
     const variantImages = p.variants.flatMap((v) =>
       v.images.map((img) => ({
         id: img.id,
         url: img.url,
-        alt: img.color || v.color || null,
+        alt: v.color || null,
         sortOrder: img.sortOrder,
       }))
     )
-    
+
     const allImages = productImages.length > 0 ? productImages : variantImages
 
     return {
@@ -210,20 +210,20 @@ export const getCategories = async (): Promise<CategoryData[]> => {
   }
 
   const categoryDescriptions: Record<string, string> = {
-  "Snapback": "Gorras ajustables con visera plana y estilo urbano icónico",
-  "Dad Hat": "Gorras casuales con visera curva y ajuste cómodo para el día a día",
-  "Trucker": "Gorras de malla transpirable con diseño vintage americano",
-  "Fitted": "Gorras de ajuste fijo sin correa, cómodas y sleek",
-  "Bucket Hat": "Sombreros de ala ancha perfectos para protección solar",
-  "Beanie": "Gorros de punto knitted para clima frío y estilo",
-  "5 Panel": "Gorras clásicas de  paneles con diseño limpio",
-  "Camp": "Gorras estilo militar con diseño urbano moderno",
-}
+    "Snapback": "Gorras ajustables con visera plana y estilo urbano icónico",
+    "Dad Hat": "Gorras casuales con visera curva y ajuste cómodo para el día a día",
+    "Trucker": "Gorras de malla transpirable con diseño vintage americano",
+    "Fitted": "Gorras de ajuste fijo sin correa, cómodas y sleek",
+    "Bucket Hat": "Sombreros de ala ancha perfectos para protección solar",
+    "Beanie": "Gorros de punto knitted para clima frío y estilo",
+    "5 Panel": "Gorras clásicas de  paneles con diseño limpio",
+    "Camp": "Gorras estilo militar con diseño urbano moderno",
+  }
 
   return categories
-    .filter((c) => c.category)
+    .filter((c): c is typeof c & { category: string } => Boolean(c.category))
     .map((c) => ({
-      name: c.category as string,
+      name: c.category,
       slug: c.category.toLowerCase().replace(/\s+/g, "-"),
       count: c._count,
       image: categoryImages[c.category.toLowerCase()] || null,
