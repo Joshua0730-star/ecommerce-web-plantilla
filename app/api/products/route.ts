@@ -86,7 +86,7 @@ export async function GET(request: Request) {
           v.images.map((img) => ({
             id: img.id,
             url: img.url,
-            alt: img.color || v.color || null,
+            alt: v.color || null,
             sortOrder: img.sortOrder,
           }))
         )

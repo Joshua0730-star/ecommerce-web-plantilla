@@ -1,60 +1,60 @@
-import Link from "next/link"
-import Image from "next/image"
-import { memo } from "react"
-import { Heart, ShoppingBag, ArrowRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { ProductQuickAdd } from "@/components/product/product-quick-add"
-import { WishlistButton } from "@/components/wishlist/wishlist-button"
-import { getSupabaseImageUrl } from "@/lib/image-utils"
-import { getMainImageUrl } from "@/lib/utils/image"
+import Link from "next/link";
+import Image from "next/image";
+import { memo } from "react";
+import { Heart, ShoppingBag, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { ProductQuickAdd } from "@/components/product/product-quick-add";
+import { WishlistButton } from "@/components/wishlist/wishlist-button";
+import { getSupabaseImageUrl } from "@/lib/image-utils";
+import { getMainImageUrl } from "@/lib/utils/image";
 
 type Product = {
-  id: string
-  name: string
-  slug: string
-  price: number
-  originalPrice: number | null
-  category: string | null
-  colors: string[]
-  sizes: string[]
-  isNew: boolean
-  isLimited: boolean
-  isBestseller: boolean
-  stock: number
-  image: string | null
-  images: { id: string; url: string; alt: string | null; sortOrder: number }[]
-}
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  originalPrice: number | null;
+  category: string | null;
+  colors: string[];
+  sizes: string[];
+  isNew: boolean;
+  isLimited: boolean;
+  isBestseller: boolean;
+  stock: number;
+  image: string | null;
+  images: { id: string; url: string; alt: string | null; sortOrder: number }[];
+};
 
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("es-CO", {
     style: "currency",
     currency: "COP",
     minimumFractionDigits: 0,
-  }).format(price)
-}
+  }).format(price);
+};
 
 const getDiscountPercentage = (original: number, current: number) => {
-  if (!original || original <= current) return 0
-  return Math.round(((original - current) / original) * 100)
-}
+  if (!original || original <= current) return 0;
+  return Math.round(((original - current) / original) * 100);
+};
 
 const ProductCardImage = memo(function ProductCardImage({
   src,
   alt,
   productName,
 }: {
-  src: string
-  alt: string
-  productName: string
+  src: string;
+  alt: string;
+  productName: string;
 }) {
   if (!src) {
     return (
       <div className="w-full h-full bg-muted flex items-center justify-center">
         <span className="text-muted-foreground text-sm">Sin imagen</span>
       </div>
-    )
+    );
   }
 
   return (
@@ -67,18 +67,23 @@ const ProductCardImage = memo(function ProductCardImage({
       className="object-cover transition-transform duration-500 group-hover:scale-105"
       loading="lazy"
     />
-  )
-})
+  );
+});
 
 const ProductCardBase = memo(function ProductCardBase({
   product,
   showQuickAdd = false,
 }: {
-  product: Product
-  showQuickAdd?: boolean
+  product: Product;
+  showQuickAdd?: boolean;
 }) {
-  const mainImage = getSupabaseImageUrl(getMainImageUrl(product.images) || product.image)
-  const discount = getDiscountPercentage(product.originalPrice || 0, product.price)
+  const mainImage = getSupabaseImageUrl(
+    getMainImageUrl(product.images) || product.image || "",
+  );
+  const discount = getDiscountPercentage(
+    product.originalPrice || 0,
+    product.price,
+  );
 
   return (
     <Card className="group overflow-hidden border-border/50 hover:border-accent/50 transition-all duration-300 hover-lift relative">
@@ -114,47 +119,62 @@ const ProductCardBase = memo(function ProductCardBase({
       )}
 
       <CardContent className="p-0">
-        <Link href={`/products/${product.slug || product.id}`} className="block">
+        <Link
+          href={`/products/${product.slug || product.id}`}
+          className="block"
+        >
           <div className="relative aspect-square overflow-hidden">
-            <ProductCardImage src={mainImage} alt={product.name} productName={product.name} />
+            <ProductCardImage
+              src={mainImage}
+              alt={product.name}
+              productName={product.name}
+            />
 
             <div className="absolute top-3 left-3 flex flex-col gap-2">
               {product.isNew && (
-                <Badge variant="default" className="bg-accent text-accent-foreground">
+                <Badge
+                  variant="default"
+                  className="bg-accent text-accent-foreground"
+                >
                   Nuevo
                 </Badge>
               )}
-              {product.isLimited && <Badge variant="destructive">Limitado</Badge>}
-              {discount > 0 && (
-                <Badge variant="secondary">-{discount}%</Badge>
+              {product.isLimited && (
+                <Badge variant="destructive">Limitado</Badge>
               )}
+              {discount > 0 && <Badge variant="secondary">-{discount}%</Badge>}
             </div>
           </div>
 
           <div className="p-4 space-y-3">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wide">
+                {product.category}
+              </div>
               <h3 className="font-medium text-foreground group-hover:text-accent transition-colors line-clamp-2">
                 {product.name}
               </h3>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-lg font-bold text-foreground">{formatPrice(product.price)}</span>
-              {product.originalPrice && product.originalPrice > product.price && (
-                <span className="text-sm text-muted-foreground line-through">
-                  {formatPrice(product.originalPrice)}
-                </span>
-              )}
+              <span className="text-lg font-bold text-foreground">
+                {formatPrice(product.price)}
+              </span>
+              {product.originalPrice &&
+                product.originalPrice > product.price && (
+                  <span className="text-sm text-muted-foreground line-through">
+                    {formatPrice(product.originalPrice)}
+                  </span>
+                )}
             </div>
           </div>
         </Link>
       </CardContent>
     </Card>
-  )
-})
+  );
+});
 
-export const ProductCard = memo(ProductCardBase)
+export const ProductCard = memo(ProductCardBase);
 
 export function FeaturedProductsSection({ products }: { products: Product[] }) {
   return (
@@ -165,10 +185,12 @@ export function FeaturedProductsSection({ products }: { products: Product[] }) {
             Productos destacados
           </Badge>
           <h2 className="text-4xl lg:text-5xl font-bold tracking-tight">
-            Lo mas <span className="font-serif italic text-accent">exclusivo</span>
+            Lo mas{" "}
+            <span className="font-serif italic text-accent">exclusivo</span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Descubre nuestra selección curada de gorras premium que están marcando tendencia
+            Descubre nuestra selección curada de gorras premium que están
+            marcando tendencia
           </p>
         </div>
 
@@ -188,5 +210,5 @@ export function FeaturedProductsSection({ products }: { products: Product[] }) {
         </div>
       </div>
     </section>
-  )
+  );
 }

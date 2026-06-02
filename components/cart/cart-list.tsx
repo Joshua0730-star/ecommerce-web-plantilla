@@ -174,16 +174,16 @@ export function CartList({ initialItems, sessionId }: CartListProps) {
           onRemove={() =>
             handleRemoveItem(
               item.productId,
-              item.selectedColor,
-              item.selectedSize,
+              item.selectedColor ?? "",
+              item.selectedSize ?? "",
             )
           }
           availableVariants={variantsMap[item.productId] || []}
           onChangeVariant={(toColor, toSize) =>
             handleChangeVariant(
               item.productId,
-              item.selectedColor,
-              item.selectedSize,
+              item.selectedColor ?? "",
+              item.selectedSize ?? "",
               toColor,
               toSize,
             )

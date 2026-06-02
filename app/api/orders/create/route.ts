@@ -187,12 +187,16 @@ export async function POST(request: NextRequest) {
       })
 
       for (const item of items) {
-        await tx.inventory.update({
-          where: { productId: item.id },
-          data: {
-            reserved: { increment: item.quantity },
-          },
-        })
+        const product = productMap.get(item.id)!
+        const variant = product.variants[0]
+        if (variant) {
+          await tx.inventory.update({
+            where: { variantId: variant.id },
+            data: {
+              reserved: { increment: item.quantity },
+            },
+          })
+        }
       }
 
       await tx.auditLog.create({

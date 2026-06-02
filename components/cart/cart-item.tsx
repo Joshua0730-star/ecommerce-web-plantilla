@@ -91,8 +91,8 @@ export function CartItemComponent({
     try {
       await removeFromCartService(
         item.productId,
-        item.selectedColor,
-        item.selectedSize,
+        item.selectedColor ?? "",
+        item.selectedSize ?? "",
       );
     } catch (error) {
       console.error("Error removing from Redis:", error);
@@ -184,14 +184,18 @@ export function CartItemComponent({
                                     v.size === item.selectedSize &&
                                     v.stock >= item.quantity,
                                 );
-                                const fallbackSize =
+                                const fallbackSize: string =
                                   availableVariants.find(
                                     (v) =>
                                       v.color === c && v.stock >= item.quantity,
-                                  )?.size ?? item.selectedSize;
+                                  )?.size ??
+                                  item.selectedSize ??
+                                  "";
                                 onChangeVariant(
                                   c,
-                                  stillValid ? item.selectedSize : fallbackSize,
+                                  stillValid
+                                    ? (item.selectedSize ?? "")
+                                    : fallbackSize,
                                 );
                               }}
                               className={cn(
@@ -224,10 +228,10 @@ export function CartItemComponent({
                         Talla
                       </span>
                       <Select
-                        value={item.selectedSize}
+                        value={item.selectedSize ?? ""}
                         onValueChange={(value) => {
                           if (value !== item.selectedSize) {
-                            onChangeVariant(item.selectedColor, value);
+                            onChangeVariant(item.selectedColor ?? "", value);
                           }
                         }}
                       >
@@ -277,7 +281,7 @@ export function CartItemComponent({
                     <span
                       className="inline-block h-3 w-3 rounded-full border border-border"
                       style={{
-                        backgroundColor: getColorHex(item.selectedColor),
+                        backgroundColor: getColorHex(item.selectedColor ?? ""),
                       }}
                       aria-hidden
                     />
@@ -324,16 +328,16 @@ export function CartItemComponent({
               onDecrease={() =>
                 onUpdateQuantity(
                   item.productId,
-                  item.selectedColor,
-                  item.selectedSize,
+                  item.selectedColor ?? "",
+                  item.selectedSize ?? "",
                   item.quantity - 1,
                 )
               }
               onIncrease={() =>
                 onUpdateQuantity(
                   item.productId,
-                  item.selectedColor,
-                  item.selectedSize,
+                  item.selectedColor ?? "",
+                  item.selectedSize ?? "",
                   item.quantity + 1,
                 )
               }

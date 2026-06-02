@@ -110,12 +110,10 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
       ? getSupabaseImageUrl(displayImages[currentImageIndex]?.url)
       : "/placeholder.svg";
 
-  const hasDiscount =
-    product.originalPrice && product.originalPrice > product.price;
+  const originalPrice = product.originalPrice;
+  const hasDiscount = originalPrice && originalPrice > product.price;
   const discountPercent = hasDiscount
-    ? Math.round(
-        ((product.originalPrice - product.price) / product.originalPrice) * 100,
-      )
+    ? Math.round(((originalPrice - product.price) / originalPrice) * 100)
     : 0;
 
   const hasColors = product.formattedColors.length > 0;
@@ -270,9 +268,6 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
                   />
                 ));
               })()}
-              <span className="text-sm text-muted-foreground ml-2">
-                ({reviewsStats._count.id} reseñas)
-              </span>
             </div>
           </div>
         </div>
@@ -284,7 +279,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             </span>
             {hasDiscount && (
               <span className="text-xl text-muted-foreground line-through">
-                {formatPriceCOP(product.originalPrice)}
+                {formatPriceCOP(originalPrice)}
               </span>
             )}
           </div>
@@ -504,7 +499,7 @@ export function ProductDetail({ product, reviewsStats }: ProductDetailProps) {
             productSlug={product.slug}
             productName={product.name}
             productPrice={product.price}
-            productImage={getMainImageUrl(product.images)}
+            productImage={getMainImageUrl(product.images) ?? undefined}
             className="flex-1"
             size="lg"
           />

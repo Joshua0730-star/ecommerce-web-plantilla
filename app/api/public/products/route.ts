@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const ip = request.headers.get("x-forwarded-for") ?? "anonymous"
-    const { success } = await rateLimit.limit(ip)
+    const { allowed } = await rateLimit(ip)
 
-    if (!success) {
+    if (!allowed) {
       return NextResponse.json(
         { error: "Too many requests" },
         { status: 429 }
@@ -59,11 +59,7 @@ export async function GET(request: NextRequest) {
       sortBy: params.sort,
     })
 
-    if (!result.success || !result.data) {
-      throw result.error
-    }
-
-    const { data, nextCursor, hasMore } = result.data
+    const { data, nextCursor, hasMore } = result
 
     const products = data.map((p) => ({
       id: p.id,
@@ -82,8 +78,8 @@ export async function GET(request: NextRequest) {
       isBestseller: p.isBestseller,
       isLimited: p.isLimited,
       image: getMainImageUrl(p.images) || null,
-      stock: p.stock || 0,
-      rating: 0,
+      stock: p.inventory?.quantity ?? 0,
+      rating: p.rating ?? 0,
       reviewsCount: p._count?.reviews || 0,
     }))
 

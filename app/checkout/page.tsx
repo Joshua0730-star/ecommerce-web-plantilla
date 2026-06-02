@@ -70,7 +70,7 @@ export default async function CheckoutPage({
             <div className="bg-card border border-border rounded-lg p-6">
               <ShippingForm
                 defaultEmail={user?.email}
-                defaultName={user?.name}
+                defaultName={user?.name ?? undefined}
               />
             </div>
           </div>
