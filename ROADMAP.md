@@ -72,3 +72,5 @@ Avance técnico (2026-04-15)
 - [x] `POST /api/payments/process` migrado de mock a persistencia real de `Payment` + transición de orden a `PAID` + descuento de inventario reservado.
 - [x] `app/payment/page.tsx` conectado al flujo backend real (crear orden y luego procesar pago).
 - [ ] Próximo paso inmediato: webhook PSP real (Stripe) e idempotencia fuerte para producción.
+
+.
